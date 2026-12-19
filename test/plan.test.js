@@ -1,0 +1,108 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { NS, candles, flat } = require('./helpers.js');
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+
+test('round-trip tax of 2.4% is added to risk and taken off reward', () => {
+  const r = NS.rrOf(100, 97, 106);
+  near(r.risk, 3 + 2.4);
+  near(r.reward, 6 - 2.4);
+  near(r.rr, 3.6 / 5.4);
+  assert.equal(NS.TAX, 2.4);
+});
+
+test('planCalc parses 87k / 1.2m style input', () => {
+  const p = NS.planCalc({ entry: '100k', stop: '90k', target: '130k' }, 50000);
+  near(p.risk, 12.4);
+  near(p.reward, 27.6);
+  near(p.rr, 27.6 / 12.4);
+  assert.equal(p.now, false);
+  assert.ok(NS.planCalc({ entry: '1m', stop: '900,000', target: '1.3m' }, 1).rr > 2);
+});
+
+test('planCalc uses the current market cap when entry is empty', () => {
+  const p = NS.planCalc({ stop: '90k', target: '130k' }, 100000);
+  near(p.rr, 27.6 / 12.4);
+  assert.equal(p.now, true);
+});
+
+test('planCalc is null until stop and target are both set', () => {
+  assert.equal(NS.planCalc({ stop: '90k' }, 100000), null);
+  assert.equal(NS.planCalc({ target: '90k' }, 100000), null);
+  assert.equal(NS.planCalc({}, 100000), null);
+});
+
+test('a stop above entry gives a NaN R:R', () => {
+  const p = NS.planCalc({ entry: '100k', stop: '110k', target: '130k' }, 1);
+  assert.ok(p.risk < 0);
+  assert.ok(isNaN(p.rr));
+});
+
+test('parseMc', () => {
+  assert.equal(NS.parseMc('87k'), 87000);
+  assert.equal(NS.parseMc('1.2m'), 1200000);
+  assert.equal(NS.parseMc('$87,000'), 87000);
+  assert.equal(NS.parseMc('2B'), 2e9);
+  assert.equal(NS.parseMc('abc'), null);
+  assert.equal(NS.parseMc(''), null);
+});
+
+// same recovery as the structure tests: crash to 55 from 100, higher low 65, now at 73
+function postBreakStruct() {
+  const after = [62, 63, 64, 66, 69, 72, 70, 67, 65, 67, 69, 71, 73, 75, 76, 77, 78, 79, 80, 81, 82].map(l => [l, l + 2, l + 1]);
+  const vol = Array(12).fill(500).concat([900, 800, 700], [600, 500, 400, 300, 200, 150, 120, 100, 90, 80, 70, 60, 50, 50, 50, 50, 50, 50]);
+  const c = candles([...flat(100, 12), [55, 100, 58], ...after], vol);
+  return NS.structure(c, c[c.length - 1].time);
+}
+
+test('chartLevels: entries, stops, targets and the best R:R off the chart', () => {
+  const s = postBreakStruct(), L = NS.chartLevels(s, 83, {}, {});
+  assert.equal(L.entry, 83);
+  assert.deepEqual(L.entries.map(x => x.label), ['now', 'range low zone', 'breakout retest']);
+  near(L.entries[1].v, 55 * 1.075);
+  near(L.entries[2].v, s.brk);
+  // with a break window: a stop under the range low and one under the last higher low
+  assert.deepEqual(L.stops.map(x => x.label), ['under range low', 'under last higher low']);
+  near(L.stops[0].v, 55 * 0.97);
+  near(L.stops[1].v, 65 * 0.97);
+  assert.deepEqual(L.targets.map(x => x.label), ['high (200m)']);
+  assert.equal(L.targets[0].v, 100);
+  // best combination: highest R:R over entries x stops x targets where stop < entry < target
+  assert.equal(L.best.e.label, 'range low zone');
+  assert.equal(L.best.s.label, 'under range low');
+  assert.equal(L.best.g.label, 'high (200m)');
+  near(L.best.rr, NS.rrOf(L.best.e.v, L.best.s.v, L.best.g.v).rr);
+});
+
+test('chartLevels uses the typed entry to filter stops and targets', () => {
+  const s = postBreakStruct(), L = NS.chartLevels(s, 83, { entry: '60' }, {});
+  assert.equal(L.entry, 60);
+  assert.deepEqual(L.stops.map(x => x.label), ['under range low']); // 65 * 0.97 is above 60
+  assert.ok(L.targets.every(x => x.v > 60));
+});
+
+test('chartLevels offers the ATH only when it is 10% to 150% above entry', () => {
+  const s = postBreakStruct();
+  const labels = (px, stats) => NS.chartLevels(s, px, {}, stats).targets.map(x => x.label);
+  assert.deepEqual(labels(83, { history_highest_market_cap: 100 }), ['ATH']);
+  assert.deepEqual(labels(83, {}), ['high (200m)']); // no ATH from GMGN: the highest candle in the window
+  assert.deepEqual(labels(83, { history_highest_market_cap: 500 }), []); // more than 2.5x entry is not offered
+  assert.deepEqual(labels(95, {}), []); // under 10% above entry is not offered
+});
+
+test('chartLevels is null without structure or price', () => {
+  assert.equal(NS.chartLevels(null, 83, {}, {}), null);
+  assert.equal(NS.chartLevels(postBreakStruct(), null, {}, {}), null);
+});
+
+test('setup light: green needs 3 of 3 and a chart R:R of at least 2', () => {
+  const L = rr => ({ best: rr == null ? null : { rr } });
+  assert.equal(NS.lightState({ met: 3 }, L(2)).k, 'green');
+  assert.equal(NS.lightState({ met: 3 }, L(1.9)).k, 'amber');
+  assert.equal(NS.lightState({ met: 3 }, L(null)).k, 'amber');
+  assert.equal(NS.lightState({ met: 2 }, L(5)).k, 'amber');
+  assert.equal(NS.lightState({ met: 1 }, L(5)).k, 'grey');
+  assert.equal(NS.lightState(null, L(5)).k, 'grey');
+  assert.equal(NS.lightState({ met: 2 }, L(3)).cap, 'conditions met: 2 of 3 · chart R:R 3.0');
+});

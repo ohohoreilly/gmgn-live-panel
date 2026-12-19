@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { NS } = require('./helpers.js');
+
+const NOW = 1700000000; // seconds
+// a wallet holding 1% that bought $300+ about 1000 s ago and holds 1 SOL, never sold
+const wallet = (i, over = {}) => ({
+  address: 'w' + i, amount_percentage: 0.01, buy_volume_cur: 300 + i, sell_volume_cur: 0,
+  start_holding_at: NOW - 1000 + i * 10, native_balance: String(1e9 + i * 1e6), ...over
+});
+const farm = n => Array.from({ length: n }, (_, i) => wallet(i));
+
+test('farm: 4 or more fresh wallets with matching SOL balances and buy times', () => {
+  assert.equal(NS.holderCheck(farm(3), NOW).farmN, 0);
+  const r = NS.holderCheck(farm(4), NOW);
+  assert.equal(r.farmN, 4);
+  assert.equal(r.farm, 4); // percent of supply they hold
+});
+
+test('farm flag levels: ok under 6 wallets, flag at 6, operator at 10', () => {
+  assert.equal(NS.holderCheck(farm(5), NOW).flag, 'ok');
+  assert.equal(NS.holderCheck(farm(6), NOW).flag, 'flag');
+  assert.equal(NS.holderCheck(farm(10), NOW).flag, 'operator');
+});
+
+test('farm ignores wallets that sold, and wallets that bought hours apart', () => {
+  assert.equal(NS.holderCheck(farm(6).map(h => ({ ...h, sell_volume_cur: 5 })), NOW).farmN, 0);
+  assert.equal(NS.holderCheck(farm(6).map((h, i) => ({ ...h, start_holding_at: NOW - 5000 - i * 400 })), NOW).farmN, 0);
+});
+
+test('size group: 3 wallets whose buys over $1000 are within about 1% of each other', () => {
+  const size = [0, 1, 2].map(i => wallet(i, { buy_volume_cur: 2000 + i * 3, amount_percentage: 0.02, native_balance: String(i * 2e9), start_holding_at: NOW - 5000 - i * 5000 }));
+  const r = NS.holderCheck(size, NOW);
+  assert.equal(r.sizeN, 3);
+  assert.equal(r.size, 6);
+  assert.equal(r.flag, 'operator'); // size above 5% of supply
+  assert.equal(NS.holderCheck(size.slice(0, 2), NOW).sizeN, 0);
+});
+
+test('the largest holder with no buys is treated as the pool and left out', () => {
+  const list = [wallet(0, { amount_percentage: 0.5, buy_volume_cur: 0 }), wallet(1, { amount_percentage: 0.04, buy_volume_cur: 0 }), wallet(2, { native_balance: '0' })];
+  const r = NS.holderCheck(list, NOW);
+  assert.equal(r.bigNoBuy, 4); // only the 4% wallet; the 50% pool is excluded
+  assert.equal(r.flag, 'flag');
+});
+
+test('fresh wallets: funded in the last 6 hours', () => {
+  const h = wallet(0, { buy_volume_cur: 10, amount_percentage: 0.09, native_balance: '0', native_transfer: { timestamp: NOW - 100, from_address: 'zzz' } });
+  const r = NS.holderCheck([h], NOW);
+  assert.equal(r.fresh, 9);
+  assert.equal(r.flag, 'flag'); // above 8% of supply
+  assert.equal(NS.holderCheck([{ ...h, native_transfer: { timestamp: NOW - 7 * 3600, from_address: 'zzz' } }], NOW).fresh, 0);
+});
+
+test('pc sums holder percentages to one decimal', () => {
+  assert.equal(NS.pc([{ amount_percentage: 0.0123 }, { amount_percentage: 0.0201 }]), 3.2);
+  assert.equal(NS.pc([]), 0);
+});
