@@ -10,9 +10,16 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ohohoreilly/gmgn-live-panel/releases/latest"><img src="https://img.shields.io/github/v/release/ohohoreilly/gmgn-live-panel?style=flat-square&color=3fb950" alt="Latest release"></a>
+  <a href="https://github.com/ohohoreilly/gmgn-live-panel/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ohohoreilly/gmgn-live-panel/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ohohoreilly/gmgn-live-panel?style=flat-square" alt="MIT license"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/ohohoreilly/gmgn-live-panel/releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#whats-in-the-panel">What's in it</a> ·
+  <a href="#settings">Settings</a> ·
   <a href="#how-the-numbers-work">How the numbers work</a>
 </p>
 
@@ -20,15 +27,15 @@
   <img src="docs/demo.gif" width="900" alt="The panel on a Solana token page, filling a stop and target from chart levels">
 </p>
 
-I built this because I kept asking the same questions on every coin. Is the selling slowing down? Did that range hold? Are the launch wallets dumping? Where would my stop even go? GMGN has all the data, it's just spread across five tabs. This puts it in one box next to the chart and refreshes it every 12 seconds.
+I built this because I kept asking the same questions on every coin. Is the selling slowing down? Did that range hold? Are the launch wallets dumping? Where would my stop even go? GMGN has all the data, it's just spread across five tabs. This puts it in one box next to the chart and refreshes it every 12 seconds by default.
 
 ## Install
 
 Takes about a minute. No account, no store, nothing to configure.
 
-1. Grab `gmgn-live-panel.zip` from the [latest release](https://github.com/ohohoreilly/gmgn-live-panel/releases/latest) and unzip it.
+1. Grab `gmgn-live-panel.zip` from the [latest release](https://github.com/ohohoreilly/gmgn-live-panel/releases/latest) and unzip it. You get a `gmgn-live-panel` folder.
 2. Go to `chrome://extensions` and flip on **Developer mode** (top right).
-3. Click **Load unpacked** and pick the unzipped folder.
+3. Click **Load unpacked** and pick that `gmgn-live-panel` folder.
 4. Open any Solana token on gmgn.ai. The panel shows up on the left.
 
 Chrome will remind you at startup that a developer mode extension is on. That's normal for anything installed this way.
@@ -59,11 +66,21 @@ Tested in Chrome. Other Chromium browsers like Brave, Arc and Edge should work t
 
 <br clear="right">
 
+## Settings
+
+Click the toolbar icon to open the settings page. Everything saves as you change it, and open gmgn.ai tabs pick it up on their next refresh.
+
+- **Sound** on or off. Default on.
+- **Desktop notifications** on or off. Default on.
+- **Whale alert threshold.** How many dollars an early or top 10 wallet has to sell to flash the panel. Default $100.
+- **Refresh interval.** 8 to 60 seconds. Default 12.
+- **Thin gauge threshold.** The pressure gauge goes grey under this much volume. Default $300.
+
 ## What it doesn't do
 
-It doesn't buy, sell, or fill in anything on GMGN's trade form. It doesn't read your cookies, wallet, or keys. It doesn't send anything anywhere. Every request goes to gmgn.ai, the same requests the page makes on its own, and your plans and journal stay in Chrome's local storage.
+It doesn't buy, sell, or fill in anything on GMGN's trade form. It doesn't read your cookies, wallet, or keys. It doesn't send anything anywhere. Every request goes to gmgn.ai, the same requests the page makes on its own, and your plans and journal stay in Chrome's local storage. [PRIVACY.md](PRIVACY.md) lists exactly what gets stored.
 
-The whole thing is about 800 lines of plain JavaScript with no build step and no dependencies. Read the files in `src/` before you trust it.
+The whole thing is about 900 lines of plain JavaScript with no build step and no dependencies. Read the files in `src/` before you trust it.
 
 ## How the numbers work
 
@@ -72,11 +89,11 @@ The whole thing is about 800 lines of plain JavaScript with no build step and no
 
 <br>
 
-- Polls every 12 s. Holders every 20 s, token stats every 60 s. Backs off to 60 s on errors or rate limits, and pauses when the tab is hidden.
-- The pressure gauge covers the last 3 minutes, or less if GMGN's last 50 trades span less time. Under $300, or under 5% of liquidity, it's marked thin and won't pulse.
+- Polls every 12 s by default (see Settings). Holders every 20 s, token stats every 60 s. Backs off to 60 s on errors or rate limits, and pauses when the tab is hidden.
+- The pressure gauge covers the last 3 minutes, or less if GMGN's last 50 trades span less time. Under $300 by default, or under 5% of liquidity, it's marked thin and won't pulse.
 - The checklist and the setup light only change after two polls in a row agree, so they don't flicker.
 - A structural break is a drop of 40% or more inside 10 minutes, or a close below the last higher low. Range held means minutes since the range last got a new low or a high more than 5% above the old one.
-- Early holders are wallets that bought over $50 within 10 minutes of the first holder in the top 100, plus the top 10. They're remembered per coin, so one that drops out of the top 100 shows as "left top 100". Any sale of $100 or more by one of them adds a red row.
+- Early holders are wallets that bought over $50 within 10 minutes of the first holder in the top 100, plus the top 10. They're remembered per coin, so one that drops out of the top 100 shows as "left top 100". Any sale of $100 or more by one of them (the whale threshold in Settings) adds a red row.
 - "Up Nx" on a sell alert is value over cost.
 - Median entry of recent buyers is buy volume over tokens bought, times supply. It's marked unreliable if it falls outside the last 30 minutes of price.
 - The panel needs the page to load its own candle chart once, because it reuses that request. Give a fresh page a few seconds.
@@ -85,6 +102,17 @@ The whole thing is about 800 lines of plain JavaScript with no build step and no
 - Desktop notifications need Chrome allowed to notify in your OS settings. The sound needs one click on the page first, since browsers block audio until then.
 
 </details>
+
+## Contributing
+
+Bug reports and pull requests are welcome. There's no build and nothing to install, so to try a change load the repo folder with **Load unpacked** and reload the extension card. The analysis code in `src/analysis.js` takes data and returns results, and the tests cover it. To run them:
+
+```
+npm test
+npm run check
+```
+
+You need Node 20 or newer. `npm run check` syntax-checks every file and the manifest. Notes on what changed in each version are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Heads up
 

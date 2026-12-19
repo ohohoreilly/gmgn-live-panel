@@ -1,6 +1,6 @@
 {
   "name": "gmgn-live-panel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Display-only Chrome extension that adds an analysis panel to gmgn.ai Solana token pages.",
   "license": "MIT",
