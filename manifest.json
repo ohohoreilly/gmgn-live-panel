@@ -19,7 +19,11 @@
         "https://gmgn.ai/*"
       ],
       "js": [
-        "content.js"
+        "src/util.js",
+        "src/analysis.js",
+        "src/alerts.js",
+        "src/poll.js",
+        "src/panel.js"
       ],
       "css": [
         "panel.css"
