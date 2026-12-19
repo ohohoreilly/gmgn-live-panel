@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag must match the manifest version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          manifest="$(node -p "require('./manifest.json').version")"
+          if [ "$tag" != "$manifest" ]; then
+            echo "tag $GITHUB_REF_NAME does not match manifest version $manifest"
+            exit 1
+          fi
+
+      - name: Pull the release notes out of CHANGELOG.md
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v v="$tag" '
+            /^## \[/ { if (on) exit; on = index($0, "[" v "]") > 0; next }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "no CHANGELOG.md section for $tag"
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Build the zip
+        run: |
+          mkdir -p dist/gmgn-live-panel
+          cp -R manifest.json background.js src panel.css options.html options.js options.css icons LICENSE dist/gmgn-live-panel/
+          (cd dist && zip -r ../gmgn-live-panel.zip gmgn-live-panel)
+          unzip -l gmgn-live-panel.zip
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" gmgn-live-panel.zip \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md
