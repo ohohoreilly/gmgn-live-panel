@@ -1,4 +1,4 @@
-// Shows a desktop notification when the content script asks. Nothing else; no network, no data stored.
+// Shows a desktop notification when the content script asks, and opens the settings page from the toolbar icon. No network, no data stored.
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== 'gmgn-notify') return;
   chrome.notifications.create({
@@ -9,3 +9,6 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     priority: 2
   });
 });
+
+// Clicking the toolbar icon opens the settings page.
+chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>GMGN Live Panel settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>GMGN Live Panel</h1>
+    <p class="dim">Settings are saved as you change them. Open gmgn.ai tabs pick them up on their next refresh.</p>
+
+    <label class="row check">
+      <input type="checkbox" id="sound">
+      <span><b>Sound</b><small>Beeps for stop and target crossings and for early or top 10 wallet sales. Chrome only plays audio after you click on the page once.</small></span>
+    </label>
+
+    <label class="row check">
+      <input type="checkbox" id="notifications">
+      <span><b>Desktop notifications</b><small>Also needs Chrome allowed to notify in your system settings.</small></span>
+    </label>
+
+    <label class="row">
+      <span><b>Whale alert threshold</b><small>An early or top 10 wallet selling at least this many dollars flashes the panel. Default 100.</small></span>
+      <span class="num">$ <input type="number" id="whaleUsd" min="1" max="1000000" step="1"></span>
+    </label>
+
+    <label class="row">
+      <span><b>Refresh interval</b><small>Seconds between refreshes, 8 to 60. Default 12. Errors still back off to 60.</small></span>
+      <span class="num"><input type="number" id="pollSec" min="8" max="60" step="1"> s</span>
+    </label>
+
+    <label class="row">
+      <span><b>Thin gauge threshold</b><small>The pressure gauge goes grey under this much buy plus sell volume, or 5% of liquidity if that is higher. Default 300.</small></span>
+      <span class="num">$ <input type="number" id="thinUsd" min="50" max="100000" step="1"></span>
+    </label>
+
+    <div class="actions">
+      <button id="reset" type="button">Reset to defaults</button>
+      <span id="status" class="dim"></span>
+    </div>
+  </main>
+  <script src="src/settings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

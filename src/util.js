@@ -24,7 +24,13 @@
     get: k => { if (!hasChromeStore) return Promise.resolve(JSON.parse(localStorage.getItem('gmgnp_' + k) || 'null') ?? undefined); if (!alive()) { die(); return new Promise(() => { }); } try { return new Promise(r => chrome.storage.local.get(k, o => r(o && o[k]))); } catch (e) { die(); return new Promise(() => { }); } },
     set: (k, v) => { if (!hasChromeStore) { localStorage.setItem('gmgnp_' + k, JSON.stringify(v)); return Promise.resolve(); } if (!alive()) { die(); return Promise.resolve(); } try { return new Promise(r => chrome.storage.local.set({ [k]: v }, r)); } catch (e) { die(); return Promise.resolve(); } }
   };
-  const notify = (title, body) => { if (!alive()) return die(); try { chrome.runtime.sendMessage({ type: 'gmgn-notify', title, body }).catch(() => { }); } catch (e) { /* no extension context (test) */ } };
+  // settings: defaults until the stored copy arrives, then live-updated when the options page saves
+  const SET = g.GMGN_SETTINGS, settings = { ...SET.DEFAULTS };
+  if (hasChromeStore) {
+    store.get(SET.KEY).then(v => Object.assign(settings, SET.normalize(v)));
+    try { chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch[SET.KEY]) Object.assign(settings, SET.normalize(ch[SET.KEY].newValue)); }); } catch (e) { /* no extension context */ }
+  }
+  const notify = (title, body) => { if (!alive()) return die(); if (!settings.notifications) return; try { chrome.runtime.sendMessage({ type: 'gmgn-notify', title, body }).catch(() => { }); } catch (e) { /* no extension context (test) */ } };
 
   // ---------- endpoint discovery: the resource-timing buffer is capped (250) and can fill before the page requests trades/candles ----------
   // Content scripts share the page's performance timeline, so raising the size here helps; the observer also caches same-origin API URLs as they happen (in memory only).
@@ -83,6 +89,6 @@
   const median = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() / 1000; };
 
-  Object.assign(NS, { isDead: () => dead, S, store, notify, alive, die, seen, noteUrl, findTpl, now, esc, fmt, short, parseMc, mintFromPath, getJson, parseSigned, csvCell, hhmm, median, dayStart, MIN });
+  Object.assign(NS, { isDead: () => dead, settings, S, store, notify, alive, die, seen, noteUrl, findTpl, now, esc, fmt, short, parseMc, mintFromPath, getJson, parseSigned, csvCell, hhmm, median, dayStart, MIN });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -16,7 +16,7 @@
   let actx;
   const unlock = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume(); } catch (e) { } };
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
-  const audioOk = () => actx && actx.state === 'running';
+  const audioOk = () => NS.settings.sound && actx && actx.state === 'running';
   function beep() {
     if (!audioOk()) return;
     try { const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination); o.frequency.value = 880; g.gain.value = 0.08; o.start(); o.stop(actx.currentTime + 0.25); } catch (e) { /* ignore */ }

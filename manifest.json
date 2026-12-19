@@ -13,12 +13,17 @@
   "background": {
     "service_worker": "background.js"
   },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
   "content_scripts": [
     {
       "matches": [
         "https://gmgn.ai/*"
       ],
       "js": [
+        "src/settings.js",
         "src/util.js",
         "src/analysis.js",
         "src/alerts.js",

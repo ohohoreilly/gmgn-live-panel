@@ -1,4 +1,5 @@
 // Loads the pure analysis code in node. util.js creates the shared namespace, analysis.js adds to it.
+require('../src/settings.js');
 const NS = require('../src/util.js');
 require('../src/analysis.js');
 

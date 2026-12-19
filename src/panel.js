@@ -238,7 +238,7 @@
       } catch (e) { S.errN++; S.err = e.rate ? 'rate limited (429)' : String(e.message || e); S.backoff = 60; }
       try { render(); } catch (e) { S.renderErr = String(e && e.stack || e); /* keep loop alive */ }
     }
-    S.timer = setTimeout(tick, (S.backoff || 12) * 1000);
+    S.timer = setTimeout(tick, (S.backoff || NS.settings.pollSec) * 1000);
   }
   let lastPath = location.pathname;
   setInterval(() => {

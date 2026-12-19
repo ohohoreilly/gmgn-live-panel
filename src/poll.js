@@ -57,7 +57,7 @@
         const delta = sv - prev; dl[h.address] = delta; S.sellAt[h.address] = t;
         const buy = h.buy_volume_cur || 0, mult = buy > 0 ? 1 + (h.profit || 0) / buy : 0, w = S.track.w[h.address];
         const watched = i < 10 || (w && w.k === 'e'); // any early or top-10 wallet selling >= $100
-        if (watched && delta >= 100) { const tag = w && w.k === 'e' ? 'early' : 'top10'; addAlert(t, h, h.amount_percentage * 100, delta, mult, tag); S.whaleQ.push({ addr: h.address, delta, from: S.prevPct[h.address], to: h.amount_percentage * 100, mult, tag }); }
+        if (watched && delta >= NS.settings.whaleUsd) { const tag = w && w.k === 'e' ? 'early' : 'top10'; addAlert(t, h, h.amount_percentage * 100, delta, mult, tag); S.whaleQ.push({ addr: h.address, delta, from: S.prevPct[h.address], to: h.amount_percentage * 100, mult, tag }); }
         else if ((i < 10 || buy < 400) && mult > 3) addAlert(t, h, h.amount_percentage * 100, delta, mult, '');
       } else if (prev == null && S.firstHolders && sv > 0 && h.last_active_timestamp && t - h.last_active_timestamp < 600) S.sellAt[h.address] = h.last_active_timestamp;
       S.prevSell[h.address] = sv; S.prevPct[h.address] = h.amount_percentage * 100;
@@ -178,7 +178,7 @@
     let buy = 0, sell = 0, n = 0;
     list.forEach(x => { if (t - x.timestamp > span || x.timestamp > t + 5) return; const v = +x.amount_usd || 0; if (x.event === 'buy') { buy += v; n++; } else if (x.event === 'sell') { sell += v; n++; } });
     // thin: too few dollars behind the ratio to mean much (under $300, or under 5% of liquidity)
-    const liq = +(S.stats?.liquidity || 0), thinBar = Math.max(300, liq * 0.05);
+    const liq = +(S.stats?.liquidity || 0), thinBar = Math.max(NS.settings.thinUsd, liq * 0.05);
     const tot = buy + sell, share = tot > 0 ? buy / tot : null, prev = S.gauge ? S.gauge.share : null;
     let pulse = null;
     const thin = tot < thinBar;
