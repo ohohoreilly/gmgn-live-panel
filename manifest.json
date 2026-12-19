@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "GMGN Live Panel",
+  "version": "1.0.0",
+  "description": "Display-only near-realtime structure, holder flow and risk panel on gmgn.ai Solana token pages. Never trades.",
+  "permissions": ["storage", "notifications"],
+  "host_permissions": ["https://gmgn.ai/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://gmgn.ai/*"],
+      "js": ["content.js"],
+      "css": ["panel.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
