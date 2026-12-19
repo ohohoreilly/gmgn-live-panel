@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/live.gif" width="816" alt="The panel updating live next to the chart on a Solana token page">
+  <img src="docs/hero.gif" width="444" alt="The panel updating live on a Solana token page">
 </p>
 
 I built this because I kept asking the same questions on every coin. Is the selling slowing down? Did that range hold? Are the launch wallets dumping? Where would my stop even go? GMGN has all the data, it's just spread across five tabs. This puts it in one box next to the chart and refreshes it every 12 seconds by default.
@@ -82,7 +82,7 @@ Tested in Chrome. Other Chromium browsers like Brave, Arc and Edge should work t
 Click a chart level to fill the box, type the rest, and it tells you whether the trade is worth taking before you touch the buy button.
 
 <p align="center">
-  <img src="docs/demo.gif" width="760" alt="Filling a stop and target from chart levels in the plan box">
+  <img src="docs/plan.gif" width="444" alt="Filling entry, stop and target from chart levels in the plan box">
 </p>
 
 ## Settings
