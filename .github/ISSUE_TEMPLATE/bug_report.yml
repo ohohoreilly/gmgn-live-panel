@@ -1,0 +1,45 @@
+name: Bug report
+description: The panel is blank, wrong, or broke after a GMGN update
+labels: [bug]
+body:
+  - type: input
+    id: coin
+    attributes:
+      label: Coin address
+      description: The mint address of the token page where it happened
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131.0.6778.86
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: Shown on the extension's card at chrome://extensions
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What you saw
+      description: A screenshot helps
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Open the gmgn tab, press F12, go to Console, and paste any red errors here
+      render: text
