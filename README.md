@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/live.gif" width="900" alt="The panel updating live next to the chart on a Solana token page">
+  <img src="docs/live.gif" width="816" alt="The panel updating live next to the chart on a Solana token page">
 </p>
 
 I built this because I kept asking the same questions on every coin. Is the selling slowing down? Did that range hold? Are the launch wallets dumping? Where would my stop even go? GMGN has all the data, it's just spread across five tabs. This puts it in one box next to the chart and refreshes it every 12 seconds by default.
@@ -46,7 +46,9 @@ Tested in Chrome. Other Chromium browsers like Brave, Arc and Edge should work t
 
 ## What's in the panel
 
-<img src="docs/panel.png" width="300" align="right" alt="Close-up of the panel">
+<table>
+<tr>
+<td valign="top">
 
 **Pressure gauge.** Buy vs sell dollars over the last few minutes, straight from the trades GMGN is already loading. If there isn't enough volume to mean anything it goes grey and says so.
 
@@ -56,19 +58,32 @@ Tested in Chrome. Other Chromium browsers like Brave, Arc and Edge should work t
 
 **Early holders.** The launch wallets and the top 10, with what each one put in and has taken out. If one of them sells, the border flashes red and you get a notification.
 
+</td>
+<td width="300" valign="top"><img src="docs/panel-top.png" width="300" alt="Top half of the panel: gauge, structure, holder flow and early holders"></td>
+</tr>
+<tr>
+<td valign="top">
+
 **Safety flags.** Wallet farms, same-size buy clusters, fresh wallets, tokens that showed up without a buy, bundler share and top 10 concentration.
 
 **Re-entry checklist.** Three things worth waiting for after a dump: selling slowing, a range that holds, a higher low. Plus a 20 minute cooling-off timer after you sell.
 
 **Plan box.** Type an entry, stop and target, or click the levels it pulls off the chart. It shows risk, reward and R:R after GMGN's 2.4% round trip.
 
-<p align="center">
-  <img src="docs/demo.gif" width="700" alt="Filling a stop and target from chart levels in the plan box">
-</p>
-
 **Journal and callouts.** Your opens and closes get logged locally with a CSV export, and a feed at the bottom keeps a short history of what changed and when.
 
-<br clear="right">
+</td>
+<td width="300" valign="top"><img src="docs/panel-bottom.png" width="300" alt="Bottom half of the panel: safety flags, re-entry checklist, plan box and callouts"></td>
+</tr>
+</table>
+
+### Planning a trade
+
+Click a chart level to fill the box, type the rest, and it tells you whether the trade is worth taking before you touch the buy button.
+
+<p align="center">
+  <img src="docs/demo.gif" width="760" alt="Filling a stop and target from chart levels in the plan box">
+</p>
 
 ## Settings
 
