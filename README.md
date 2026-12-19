@@ -1,35 +1,97 @@
-# GMGN Live Panel
+<p align="center">
+  <img src="icons/icon128.png" width="88" alt="">
+</p>
 
-Unofficial, display-only Chrome extension (Manifest V3) for gmgn.ai. Not affiliated with or endorsed by GMGN. Adds a floating panel on gmgn.ai Solana token pages with 1m structure, holder flow, safety flags and a re-entry checklist, early-holder tracking and a stop/target plan box with chart-level chips. It never trades, never reads cookies, tokens or keys, and sends nothing off the page. Plans and panel position are stored in chrome.storage.local.
+<h1 align="center">GMGN Live Panel</h1>
+
+<p align="center">
+  A floating panel for gmgn.ai token pages that tells you what the chart and the holders are actually doing.<br>
+  It reads. It never trades.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ohohoreilly/gmgn-live-panel/releases/latest"><b>Download</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#whats-in-the-panel">What's in it</a> ·
+  <a href="#how-the-numbers-work">How the numbers work</a>
+</p>
+
+<p align="center">
+  <img src="docs/demo.gif" width="900" alt="The panel on a Solana token page, filling a stop and target from chart levels">
+</p>
+
+I built this because I kept asking the same questions on every coin. Is the selling slowing down? Did that range hold? Are the launch wallets dumping? Where would my stop even go? GMGN has all the data, it's just spread across five tabs. This puts it in one box next to the chart and refreshes it every 12 seconds.
 
 ## Install
-1. Open chrome://extensions in the profile that is logged into gmgn.
-2. Turn on Developer mode (top right).
-3. Clone this repo, click "Load unpacked" and choose the cloned folder.
-4. Open or reload a token page, e.g. https://gmgn.ai/sol/token/<mint>. The panel appears bottom right.
-5. After editing any file, click the reload arrow on the extension card and reload the gmgn tab.
 
-Desktop notifications also need Chrome allowed to notify in macOS System Settings. The beep needs one click anywhere on the page first (browser audio rule).
+Takes about a minute. No account, no store, nothing to configure.
 
-## Notes
-- Polls every 12 s (holders every 20 s, stats every 60 s), backs off to 60 s on errors/429, pauses in hidden tabs.
-- The panel needs the page itself to request its 1m/other candle chart once (it reuses that request's query params), so give a fresh page a few seconds.
-- "Up Nx" on sell alerts means value / cost = 1 + profit / buy volume.
-- "sold last 10m" on the first poll uses last_active_timestamp for wallets with sells; after that it counts real sell-volume increases.
-- Structure is measured since the last break (a drop of 40% or more within 10 min, or a close below the last higher low). "Range held" is minutes since the range last extended (new low, or a high more than 5% above the old one).
-- Early holders: wallets that bought over $50 within 10 min of the earliest holder start seen in the top 100 (or the earliest 10), plus the top 10. They are remembered per mint in chrome.storage.local, so a wallet that drops out of the top 100 shows as "left top 100". Any sale of $100 or more by one of them adds a red row.
-- Median entry mcap of recent buyers = buy volume / tokens bought x supply. It is marked not reliable when it falls outside the last 30 minutes' price range.
-- "last sell" is the time the position line's "Sold $" last increased; it says unknown until one change has been seen. Under 20 min is the cooling-off window.
-- The chips under the plan inputs only fill an input with a level read from the chart (click needed); nothing is submitted or placed.
+1. Grab `gmgn-live-panel.zip` from the [latest release](https://github.com/ohohoreilly/gmgn-live-panel/releases/latest) and unzip it.
+2. Go to `chrome://extensions` and flip on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the unzipped folder.
+4. Open any Solana token on gmgn.ai. The panel shows up on the left.
 
-## Panel sections
-- Top row: pressure gauge (buy vs sell USD volume over the last 3 min, or the span the page's latest 50 trades cover if that is shorter, from the page's own token_trades_v2 request, polled every 12 s; the bar and ratio animate, and pulse when one side goes from under 55% to over 70% share). When buys plus sells are under $300 or under 5% of liquidity the ratio is grey and marked thin, with no pulse or callout and the setup light (grey 0-1 of 3 re-entry conditions, amber 2, green 3 of 3 plus a best chart-level R:R of 2 or more). Conditions and the light only change after two polls in a row agree.
-- Whale flash: an early or top-10 wallet sale of $100 or more flashes the border red, plays a two-tone sound, shows a banner for 10 s and sends a notification.
-- Plan box shows a dimmed "No plan" strip until a stop is set and R:R is 2 or more, then a green "Plan set" line.
-- Cooling-off ring: 20 min countdown after the position's Sold $ increases, saved per coin.
-- Journal: opens, adds and closes are detected from the position line (Bought, Sold, Bal) and saved in chrome.storage.local under "journal". Entry/exit mcap are the mcap when the panel first saw the change. A position already partly sold when first seen is not logged. "copy CSV" copies the whole journal.
-- Callouts feed at the bottom (collapsible, 50 per coin, saved per coin): factual one-liners on state changes.
-- Position parsing ignores zero-width spaces and accepts "3.14SOL".
+Chrome will remind you at startup that a developer mode extension is on. That's normal for anything installed this way.
 
-## Disclaimer
-This is a personal tool that reads data the gmgn.ai page already loads. It shows numbers, not advice, and it never places or prefills a trade. GMGN can change its endpoints at any time, which may break the panel.
+To update, download the new zip, replace the folder, and hit the reload arrow on the extension card. If you cloned the repo instead, `git pull` and reload.
+
+Tested in Chrome. Other Chromium browsers like Brave, Arc and Edge should work too.
+
+## What's in the panel
+
+<img src="docs/panel.png" width="300" align="right" alt="Close-up of the panel">
+
+**Pressure gauge.** Buy vs sell dollars over the last few minutes, straight from the trades GMGN is already loading. If there isn't enough volume to mean anything it goes grey and says so.
+
+**Structure.** Swing highs and lows on the 1 minute chart, the last breakout, and whether the trend just broke. After a break it tracks the new range and how long it's held.
+
+**Holder flow.** Who sold in the last 10 minutes, how many recent buyers are underwater, and the average entry of the people who just bought.
+
+**Early holders.** The launch wallets and the top 10, with what each one put in and has taken out. If one of them sells, the border flashes red and you get a notification.
+
+**Safety flags.** Wallet farms, same-size buy clusters, fresh wallets, tokens that showed up without a buy, bundler share and top 10 concentration.
+
+**Re-entry checklist.** Three things worth waiting for after a dump: selling slowing, a range that holds, a higher low. Plus a 20 minute cooling-off timer after you sell.
+
+**Plan box.** Type an entry, stop and target, or click the levels it pulls off the chart. It shows risk, reward and R:R after GMGN's 2.4% round trip.
+
+**Journal and callouts.** Your opens and closes get logged locally with a CSV export, and a feed at the bottom keeps a short history of what changed and when.
+
+<br clear="right">
+
+## What it doesn't do
+
+It doesn't buy, sell, or fill in anything on GMGN's trade form. It doesn't read your cookies, wallet, or keys. It doesn't send anything anywhere. Every request goes to gmgn.ai, the same requests the page makes on its own, and your plans and journal stay in Chrome's local storage.
+
+The whole thing is about 800 lines of plain JavaScript with no build step and no dependencies. Read `content.js` before you trust it.
+
+## How the numbers work
+
+<details>
+<summary>The details, if you want them</summary>
+
+<br>
+
+- Polls every 12 s. Holders every 20 s, token stats every 60 s. Backs off to 60 s on errors or rate limits, and pauses when the tab is hidden.
+- The pressure gauge covers the last 3 minutes, or less if GMGN's last 50 trades span less time. Under $300, or under 5% of liquidity, it's marked thin and won't pulse.
+- The checklist and the setup light only change after two polls in a row agree, so they don't flicker.
+- A structural break is a drop of 40% or more inside 10 minutes, or a close below the last higher low. Range held means minutes since the range last got a new low or a high more than 5% above the old one.
+- Early holders are wallets that bought over $50 within 10 minutes of the first holder in the top 100, plus the top 10. They're remembered per coin, so one that drops out of the top 100 shows as "left top 100". Any sale of $100 or more by one of them adds a red row.
+- "Up Nx" on a sell alert is value over cost.
+- Median entry of recent buyers is buy volume over tokens bought, times supply. It's marked unreliable if it falls outside the last 30 minutes of price.
+- The panel needs the page to load its own candle chart once, because it reuses that request. Give a fresh page a few seconds.
+- The plan chips only fill an input. Nothing gets submitted.
+- The journal picks up opens, adds and closes from GMGN's position line. Entry and exit are the market cap when the panel first saw the change. A position that was already partly sold when the panel first saw it isn't logged.
+- Desktop notifications need Chrome allowed to notify in your OS settings. The sound needs one click on the page first, since browsers block audio until then.
+
+</details>
+
+## Heads up
+
+This isn't affiliated with GMGN. It depends on their internal endpoints, which can change any day and break things. If the panel goes blank after a GMGN update, that's probably why. Open an issue.
+
+It shows numbers, not calls. Memecoins go to zero all the time. Size accordingly.
+
+## License
+
+[MIT](LICENSE)

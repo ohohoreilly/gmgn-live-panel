@@ -3,7 +3,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== 'gmgn-notify') return;
   chrome.notifications.create({
     type: 'basic',
-    iconUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    iconUrl: 'icons/icon128.png',
     title: String(msg.title || 'GMGN').slice(0, 80),
     message: String(msg.body || '').slice(0, 200),
     priority: 2
