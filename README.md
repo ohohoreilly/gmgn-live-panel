@@ -63,7 +63,7 @@ Tested in Chrome. Other Chromium browsers like Brave, Arc and Edge should work t
 
 It doesn't buy, sell, or fill in anything on GMGN's trade form. It doesn't read your cookies, wallet, or keys. It doesn't send anything anywhere. Every request goes to gmgn.ai, the same requests the page makes on its own, and your plans and journal stay in Chrome's local storage.
 
-The whole thing is about 800 lines of plain JavaScript with no build step and no dependencies. Read `content.js` before you trust it.
+The whole thing is about 800 lines of plain JavaScript with no build step and no dependencies. Read the files in `src/` before you trust it.
 
 ## How the numbers work
 

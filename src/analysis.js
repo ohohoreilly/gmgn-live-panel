@@ -1,0 +1,204 @@
+// Pure analysis: holder checks, chart structure, plan math, chart levels and the re-entry checklist.
+// Everything here takes data and returns results; nothing touches the page, the network or storage.
+(function (g) {
+  if (g.__gmgnPanelSkip) return;
+  const NS = g.__gmgnPanelNS;
+  const { fmt, parseMc, now, MIN } = NS;
+  // ---------- holder checks (ported from gmgnlib.js, operator seeds dropped) ----------
+  const EXCH = ['Cc3b', 'B48k', 'F7p3', '5tzF'];
+  const pc = a => +(a.reduce((s, h) => s + h.amount_percentage, 0) * 100).toFixed(1);
+  const sizeGroups = l => {
+    const bk = {};
+    l.forEach(h => { const b = h.buy_volume_cur || 0; if (b > 1000) { const k = Math.round(Math.log(b) / 0.006); (bk[k] = bk[k] || new Set()).add(h); (bk[k + 1] = bk[k + 1] || new Set()).add(h); } });
+    const out = new Set(); Object.values(bk).filter(s => s.size >= 3).forEach(s => s.forEach(h => out.add(h))); return [...out];
+  };
+  const farmGroup = l => {
+    const c = l.filter(h => (h.buy_volume_cur || 0) > 250 && !(h.sell_volume_cur > 0) && h.start_holding_at && (+h.native_balance / 1e9) >= 0.05);
+    let best = [];
+    for (const a of c) {
+      const sa = +a.native_balance / 1e9;
+      const g = c.filter(h => Math.abs(+h.native_balance / 1e9 - sa) <= 0.1 && h.start_holding_at >= a.start_holding_at && h.start_holding_at - a.start_holding_at <= 360);
+      if (g.length > best.length) best = g;
+    }
+    return best.length >= 4 ? best : [];
+  };
+  function holderCheck(raw, t = now()) {
+    const poolIdx = raw.findIndex(h => h.amount_percentage > 0.08 && !(h.buy_volume_cur > 0));
+    const l = raw.filter((h, i) => i !== poolIdx);
+    const bigNoBuy = l.filter(h => h.amount_percentage > 0.03 && !(h.buy_volume_cur > 0));
+    const size = sizeGroups(l);
+    const fresh = l.filter(h => h.native_transfer?.timestamp && t - h.native_transfer.timestamp < 6 * 3600);
+    const xo = l.filter(h => (h.buy_volume_cur || 0) < 1 && h.history_transfer_in_amount > 0 && h.amount_percentage > 0.005);
+    const fund = {}; l.forEach(h => { const f = h.native_transfer?.from_address, ts = h.native_transfer?.timestamp; if (f && ts && !EXCH.some(e => f.startsWith(e))) (fund[f] = fund[f] || []).push(h); });
+    const tight = Object.values(fund).filter(v => v.length >= 2 && Math.max(...v.map(h => h.native_transfer.timestamp)) - Math.min(...v.map(h => h.native_transfer.timestamp)) < 6 * 3600).flat();
+    const farm = farmGroup(l);
+    const r = { size: pc(size), sizeN: size.length, fresh: pc(fresh), xo: pc(xo), xoN: xo.length, tight: pc(tight), bigNoBuy: pc(bigNoBuy), farm: pc(farm), farmN: farm.length };
+    r.flag = (r.size > 5 || r.farmN >= 10 || r.farm > 8) ? 'operator' : (r.bigNoBuy > 0 || r.xo > 3 || r.fresh > 8 || r.tight > 10 || r.size > 10 || r.farmN >= 6) ? 'flag' : 'ok';
+    return r;
+  }
+
+  // ---------- structure ----------
+    function pivots(c, k = 3) {
+    const hi = [], lo = [];
+    for (let i = k; i < c.length - k; i++) {
+      let ph = true, pl = true;
+      for (let j = 1; j <= k; j++) {
+        if (!(c[i].high > c[i - j].high && c[i].high >= c[i + j].high)) ph = false;
+        if (!(c[i].low < c[i - j].low && c[i].low <= c[i + j].low)) pl = false;
+      }
+      if (ph) hi.push({ i, p: c[i].high, t: c[i].time }); if (pl) lo.push({ i, p: c[i].low, t: c[i].time });
+    }
+    return { hi, lo };
+  }
+  // index of the last new low of a down leg that starts at `from` (leg ends after 3 candles without a new low)
+  function legEnd(c, from) {
+    let m = from, minLow = c[from].low, stall = 0;
+    for (let i = from + 1; i < c.length; i++) { if (c[i].low < minLow) { minLow = c[i].low; m = i; stall = 0; } else if (++stall >= 3) break; }
+    return m;
+  }
+  // most recent structural break: a >=40% drop from a high of the previous <=10 min, or a close below the last higher low
+  function findBreak(c) {
+    const n = c.length, px = c[n - 1].close, cands = [];
+    const hiBefore = j => { let hi = 0; for (let i = j - 1; i >= 0 && c[j].time - c[i].time <= 10 * MIN; i--) hi = Math.max(hi, c[i].high); return hi; };
+    const tripped = j => { const hi = hiBefore(j); return hi > 0 && (hi - c[j].low) / hi >= 0.4; };
+    for (let j = n - 1; j >= 1; j--) {
+      if (!tripped(j)) continue;
+      while (j > 1 && tripped(j - 1)) j--; // first candle of the latest run, then walk down the leg to its bottom
+      if (px < hiBefore(j)) cands.push({ kind: 'drop ≥40%', s: legEnd(c, j), level: hiBefore(j) });
+      break;
+    }
+    const lo = pivots(c, 3).lo;
+    for (let x = lo.length - 1; x >= 1; x--) {
+      const l1 = lo[x - 1], l2 = lo[x];
+      if (l2.p > l1.p) { const b = c.findIndex((q, i) => i > l2.i + 3 && q.close < l2.p); if (b >= 0 && px < l2.p) cands.push({ kind: 'lost higher low', s: legEnd(c, b), level: l2.p }); break; }
+    }
+    return cands.sort((a, b) => b.s - a.s)[0] || null;
+  }
+  const bars2 = a => { const o = []; for (let i = a.length - 2; i >= 0; i -= 2) o.unshift(a[i].volume + a[i + 1].volume); return o; };
+  // everything since the break's leg ended: range, ordered swings, higher lows, minutes the range has held
+  function windowStats(c, s) {
+    const w = c.slice(s), tNow = w[w.length - 1].time;
+    let iL = 0, iH = 0; w.forEach((x, i) => { if (x.low < w[iL].low) iL = i; if (x.high > w[iH].high) iH = i; });
+    const rLow = w[iL].low, rHigh = w[iH].high;
+    let lo = w[0].low, hi = w[0].high, ext = 0; // last time either bound moved (high only if >5% above the old high)
+    w.forEach((x, i) => { if (!i) return; if (x.low < lo) { lo = x.low; ext = i; } if (x.high > hi * 1.05) { hi = x.high; ext = i; } else if (x.high > hi) hi = x.high; });
+    const pv = pivots(w, 2), lows = pv.lo.slice(), highs = pv.hi.slice();
+    if (!lows.length || lows[0].i > 1) lows.unshift({ i: 0, p: w[0].low, t: w[0].time });
+    const hl = pv.lo.filter(x => x.i > iL && x.p > rLow);
+    const forming = !hl.length && iL <= w.length - 5 && Math.min(...w.slice(-3).map(x => x.low)) > rLow;
+    return { rLow, rHigh, tL: w[iL].time, iL, heldMin: (tNow - w[ext].time) / MIN, lows: lows.slice(-6), highs: highs.slice(-5), hl, forming, ageMin: (tNow - w[0].time) / MIN, nC: w.length };
+  }
+  function structure(all, nowMs = Date.now()) {
+    if (all.length < 10) return null;
+    const last = all[all.length - 1], px = last.close, cut = last.time - 60 * MIN;
+    let c = all.filter(x => x.time >= cut); if (c.length < 10) c = all.slice(-60);
+    const { hi, lo } = pivots(c);
+    const out = { px, lastT: last.time, hi: hi.slice(-3), lo: lo.slice(-3) };
+    const l1 = lo[lo.length - 2], l2 = lo[lo.length - 1], h1 = hi[hi.length - 2], h2 = hi[hi.length - 1];
+    if (l1 && l2 && l2.p > l1.p && px < l2.p) { out.state = 'broken'; out.text = `broken: lost last higher low $${fmt(l2.p)}`; }
+    else if (l1 && l2 && l2.p > l1.p && (!h1 || !h2 || h2.p >= h1.p || px > h2.p)) { out.state = 'up'; out.text = `uptrend: higher lows $${fmt(l1.p)}→$${fmt(l2.p)}`; }
+    else if (l1 && l2 && l2.p <= l1.p && px < l2.p) { out.state = 'broken'; out.text = `broken: below last low $${fmt(l2.p)} (lower lows $${fmt(l1.p)}→$${fmt(l2.p)})`; }
+    else { const w = c.slice(-30), lows = w.map(x => x.low), highs = w.map(x => x.high); out.state = 'range'; out.text = `range $${fmt(Math.min(...lows))}–$${fmt(Math.max(...highs))}`; }
+    // pivots over the whole loaded history: last breakout, nearest swing high above price, high of the window
+    const ap = pivots(all, 3);
+    for (let n = ap.hi.length - 1; n >= 0; n--) {
+      if (all.slice(ap.hi[n].i + 1).findIndex(x => x.high > ap.hi[n].p) >= 0) { out.brk = ap.hi[n].p; out.above = px > ap.hi[n].p; break; }
+    }
+    const up = ap.hi.filter(x => x.p > px).sort((a, b) => a.p - b.p)[0]; out.swingUp = up ? up.p : null;
+    out.maxHigh = Math.max(...all.map(x => x.high));
+    // 2-minute volume bars (drop the still-forming 1m candle)
+    const done = last.time > nowMs - MIN ? all.slice(0, -1) : all;
+    out.bars = bars2(done.slice(-20)).slice(-10);
+    if (out.bars.length >= 6) {
+      const a = out.bars.slice(-3).reduce((s, x) => s + x, 0), b = out.bars.slice(-6, -3).reduce((s, x) => s + x, 0);
+      out.vtag = a > b * 1.2 ? 'rising' : a < b * 0.8 ? 'falling' : 'flat';
+    }
+    // post-break window: the label is based on it when a break exists
+    const br = all.length >= 12 ? findBreak(all) : null;
+    if (br && all.length - br.s >= 2) {
+      const pb = windowStats(all, br.s); pb.kind = br.kind; pb.level = br.level;
+      pb.bars = bars2(done.filter(x => x.time >= all[br.s].time));
+      out.pb = pb;
+      if (pb.iL >= pb.nC - 2) { out.state = 'broken'; out.text = `since break ${Math.round(pb.ageMin)}m (${br.kind}): still making new lows, low $${fmt(pb.rLow)}`; }
+      else { out.state = 'range'; out.text = `since break ${Math.round(pb.ageMin)}m: range $${fmt(pb.rLow)}–$${fmt(pb.rHigh)}`; }
+    }
+    return out;
+  }
+
+  // ---------- plan math ----------
+  const TAX = 2.4;
+  const rrOf = (entry, stop, tgt) => { const risk = (entry - stop) / entry * 100 + TAX, reward = (tgt - entry) / entry * 100 - TAX; return { risk, reward, rr: risk > 0 ? reward / risk : NaN }; };
+  // plan = { entry, stop, target } as typed text ("87k"); mcap = current market cap
+  function planCalc(plan, mcap) {
+    const entry = parseMc(plan.entry) || mcap, stop = parseMc(plan.stop), tgt = parseMc(plan.target);
+    if (!entry || !stop || !tgt) return null;
+    return { ...rrOf(entry, stop, tgt), now: !parseMc(plan.entry) };
+  }
+  // levels read off the chart, for the plan input chips (facts only: level, % distance)
+  function chartLevels(sc, px, plan, stats) {
+    if (!sc || !px) return null;
+    const pb = sc.pb, entry = parseMc(plan.entry) || px, L = { entries: [], stops: [], targets: [] };
+    L.entries.push({ k: 'now', label: 'now', v: px });
+    if (pb) L.entries.push({ k: 'zone', label: 'range low zone', v: pb.rLow * 1.075, note: `$${fmt(pb.rLow * 1.05)}–$${fmt(pb.rLow * 1.1)}` });
+    if (sc.brk && px > sc.brk) L.entries.push({ k: 'retest', label: 'breakout retest', v: sc.brk });
+    if (pb) { L.stops.push({ label: 'under range low', v: pb.rLow * 0.97 }); const hl = pb.hl[pb.hl.length - 1]; if (hl) L.stops.push({ label: 'under last higher low', v: hl.p * 0.97 }); }
+    else if (sc.lo.length) L.stops.push({ label: 'under last swing low', v: sc.lo[sc.lo.length - 1].p * 0.97 });
+    if (sc.brk && sc.brk > entry) L.targets.push({ label: 'last breakout', v: sc.brk });
+    if (sc.swingUp && sc.swingUp > entry && !L.targets.some(x => Math.abs(x.v / sc.swingUp - 1) < 0.02)) L.targets.push({ label: 'prior swing high', v: sc.swingUp });
+    const ath = Math.max(stats?.history_highest_market_cap || 0, sc.maxHigh || 0);
+    if (ath > entry * 1.1 && ath <= entry * 2.5 && !L.targets.some(x => Math.abs(x.v / ath - 1) < 0.02)) L.targets.push({ label: stats?.history_highest_market_cap ? 'ATH' : 'high (200m)', v: ath });
+    L.stops = L.stops.filter(x => x.v < entry).slice(0, 3); L.targets = L.targets.slice(0, 3);
+    L.entry = entry;
+    // best combo across chart levels (only when the entry input is empty)
+    let best = null;
+    L.entries.forEach(e => L.stops.forEach(s => L.targets.forEach(g => {
+      if (!(s.v < e.v && g.v > e.v)) return; const r = rrOf(e.v, s.v, g.v);
+      if (r.reward > 0 && r.risk > 0 && (!best || r.rr > best.rr)) best = { e, s, g, ...r };
+    })));
+    L.best = best; return L;
+  }
+
+  // setup light: grey 0-1 of 3 conditions, amber 2, green when all 3 and the best chart-level R:R is at least 2
+  function lightState(ck, L) {
+    const rr = L && L.best ? L.best.rr : null, met = ck ? ck.met : 0;
+    const k = met === 3 && rr != null && rr >= 2 ? 'green' : met >= 2 ? 'amber' : 'grey';
+    return { k, met, rr, has: !!ck, cap: `conditions met: ${ck ? met + ' of 3' : 'n/a'} · chart R:R ${rr != null ? rr.toFixed(1) : 'n/a'}` };
+  }
+
+  // ---------- re-entry checklist ----------
+  // what the panel shows: each condition as last agreed by two refreshes in a row (stab is advanced by detect())
+  function checklist(c, stab) {
+    if (!c) return c;
+    const g = k => stab[k] ? stab[k].v : c[k], o = { ...c, c1: g('c1'), c2: g('c2'), c3: g('c3'), volOk: g('volOk') };
+    o.met = [o.c1, o.c2, o.c3].filter(x => x === 'ok').length; o.part = [o.c1, o.c2, o.c3].filter(x => x === 'part').length; return o;
+  }
+  // struct = result of structure(); soldHist = [{ t, n }] of wallets that sold in the last 10 minutes, one entry per holder poll
+  function checklistRaw(struct, soldHist) {
+    const pb = struct?.pb; if (!pb) return null;
+    const bars = pb.bars || [], peak = Math.max(0, ...bars), l3 = bars.slice(-3);
+    const volOk = bars.length >= 4 && peak > 0 && l3.every(b => b < peak * 0.5);
+    const H = soldHist, cur = H.length ? H[H.length - 1].n : null, prev = H.length >= 4 ? H[H.length - 4].n : (H.length >= 2 ? H[0].n : null);
+    const sFall = cur != null && (cur === 0 || (prev != null && cur < prev));
+    const c1 = volOk && sFall ? 'ok' : (volOk || sFall) ? 'part' : 'no';
+    const c1t = bars.length < 4 ? `window too short (${bars.length} bars)` : `last 3 bars ${l3.map(fmt).join(' ')} vs peak ${fmt(peak)} (${volOk ? 'all below' : 'not all below'} 50%) · sold 10m ${cur == null ? '?' : cur} vs ${prev == null ? '?' : prev} before (${cur == null || prev == null ? 'no history yet' : cur < prev ? 'falling' : cur === prev ? 'flat' : 'rising'})`;
+    const hm = Math.round(pb.heldMin), c2 = pb.heldMin >= 15 ? 'ok' : pb.heldMin >= 5 ? 'part' : 'no';
+    const n = pb.hl.length, c3 = n ? 'ok' : pb.forming ? 'part' : 'no';
+    const c3t = n ? `${n} after the break low $${fmt(pb.rLow)}: ${pb.hl.map(x => '$' + fmt(x.p)).join(', ')}${n > 1 ? ' (stronger)' : ' (one, tentative)'}` : pb.forming ? `forming above $${fmt(pb.rLow)}, not yet a confirmed swing low` : `none above break low $${fmt(pb.rLow)}`;
+    const met = [c1, c2, c3].filter(x => x === 'ok').length, part = [c1, c2, c3].filter(x => x === 'part').length;
+    return { c1, c1t, c2, c2t: `range held ${hm}m of 15m`, c3, c3t, met, part, volOk, sFall };
+  }
+
+  // the same functions bound to the live panel state, for the files that run against it
+  const S = NS.S;
+  const cur = {
+    planCalc: () => planCalc(S.plan, S.mcap),
+    chartLevels: () => chartLevels(S.struct, S.mcap, S.plan, S.stats),
+    checklistRaw: () => checklistRaw(S.struct, S.soldHist),
+    checklist: () => checklist(checklistRaw(S.struct, S.soldHist), S.stab),
+    lightState: () => lightState(cur.checklist(), cur.chartLevels())
+  };
+
+  Object.assign(NS, { cur, EXCH, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  if (typeof module !== 'undefined' && module.exports) module.exports = NS;
+
+})(typeof window !== 'undefined' ? window : globalThis);
