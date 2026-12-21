@@ -31,10 +31,10 @@
     const n = l.filter(h => !(h.buy_volume_cur > 0) && h.history_transfer_in_amount > 0).length;
     return { n, of: l.length, bad: l.length >= AIR_MIN && n / l.length >= AIR_SHARE };
   }
-  // GMGN's own phishing / rat-trader share of holders, if the token stats carry one (0 to 1, or null)
+  // GMGN's "Phishing" share: top_entrapment_trader_percentage on /api/v1/token_stat (0 to 1, or null)
   function phishRatio(st) {
     if (!st) return null;
-    for (const k of ['phishing_ratio', 'rat_trader_amount_rate']) { const v = +st[k]; if (st[k] != null && st[k] !== '' && isFinite(v) && v >= 0) return v > 1 ? v / 100 : v; }
+    for (const k of ['top_entrapment_trader_percentage']) { const v = +st[k]; if (st[k] != null && st[k] !== '' && isFinite(v) && v >= 0) return v > 1 ? v / 100 : v; }
     return null;
   }
   // 2-minute volume far below market cap: breakout and trend alerts mean nothing there

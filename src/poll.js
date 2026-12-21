@@ -82,6 +82,8 @@
     S.soldHist.push({ t, n: Object.values(S.sellAt).filter(x => t - x < 600).length }); S.soldHist = S.soldHist.slice(-30);
   }
   async function pollStats() {
+    const tu = findTpl('token_stat/sol/' + S.mint, '/api/v1/token_stat/sol/' + S.mint, S.t0); // kept in memory only
+    if (tu) { const j = await getJson(tu.pathname + tu.search).catch(() => null); if (j && j.data) S.tstat = j.data; }
     const combos = [['5m', 'swaps'], ['1h', 'swaps'], ['5m', 'volume'], ['1m', 'swaps'], ['1h', 'volume'], ['6h', 'swaps']];
     for (const [w, o] of combos) {
       const j = await getJson(`/defi/quotation/v1/rank/sol/swaps/${w}?orderby=${o}&direction=desc&limit=100`).catch(() => null);

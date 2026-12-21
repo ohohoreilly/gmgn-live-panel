@@ -88,8 +88,9 @@ test('airdrop: needs at least 10 holders, and a holder that bought is not an air
 test('phishRatio reads a GMGN share as 0 to 1 and ignores missing fields', () => {
   assert.equal(NS.phishRatio(null), null);
   assert.equal(NS.phishRatio({ symbol: 'X' }), null);
-  assert.equal(NS.phishRatio({ phishing_ratio: 0.99 }), 0.99);
-  assert.equal(NS.phishRatio({ rat_trader_amount_rate: '35' }), 0.35);
+  assert.equal(NS.phishRatio({ top_entrapment_trader_percentage: '0.9895' }), 0.9895);
+  assert.equal(NS.phishRatio({ top_entrapment_trader_percentage: '0' }), 0);
+  assert.equal(NS.phishRatio({ top_rat_trader_percentage: '0.5' }), null);
 });
 
 test('volume too thin vs mcap: over $1M market cap and the last 2m bar under $500', () => {

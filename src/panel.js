@@ -12,7 +12,7 @@
   NS.getRoot = () => root;
 
   function reset() {
-    Object.assign(S, { t0: Date.now(), mint: mintFromPath(), candleTpl: null, candles: [], mcap: null, struct: null, holders: [], prevSell: {}, sellAt: {}, alerts: [], hcheck: null, stats: null, pos: null, plan: {}, errN: 0, backoff: 0, lastHolders: 0, lastStats: 0, side: {}, lastStruct: null, err: '', firstHolders: true,
+    Object.assign(S, { t0: Date.now(), mint: mintFromPath(), candleTpl: null, candles: [], mcap: null, struct: null, holders: [], prevSell: {}, sellAt: {}, alerts: [], hcheck: null, stats: null, tstat: null, pos: null, plan: {}, errN: 0, backoff: 0, lastHolders: 0, lastStats: 0, side: {}, lastStruct: null, err: '', firstHolders: true,
       track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined, bund: { first: null, hist: [] }, bundExitSeen: false, addBelow: null,
       tradesTpl: null, gauge: null, gaugeErr: '', prevPct: {}, whaleQ: [], co: [], coSeen: 0, cool: null, snap: {}, stab: {} });
     const mint = S.mint;
@@ -188,7 +188,7 @@
     }
     // 4 safety
     o += '<div class="sec"><h4>Safety flags</h4>';
-    const phr = NS.phishRatio(st), bx = NS.bundlerExit(S.bund.hist, t), hf = h ? (phr != null && phr >= NS.PHISH_BAD ? 'bad' : NS.withBundlerExit(h.flag, bx)) : null;
+    const phr = NS.phishRatio(S.tstat), bx = NS.bundlerExit(S.bund.hist, t), hf = h ? (phr != null && phr >= NS.PHISH_BAD ? 'bad' : NS.withBundlerExit(h.flag, bx)) : null;
     if (h) o += `<span class="${hf === 'ok' ? 'ok' : hf === 'flag' ? 'flag' : 'bad'}">${hf.toUpperCase()}</span> farm ${h.farmN}/${h.farm}% · size ${h.sizeN}/${h.size}% · tight ${h.tight}% · fresh ${h.fresh}% · xo ${h.xoN}/${h.xo}% · bigNoBuy ${h.bigNoBuy}%` +
       (st ? ` · bund ${Math.round((st.bundler_rate || 0) * 100)}% · t10 ${Math.round(st.top_10_holder_rate * 100)}% · sm ${st.smart_degen_count ?? '-'} · snipers ${st.sniper_count ?? '-'}` : '');
     else o += '<span class="dim">loading…</span>';

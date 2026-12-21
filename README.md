@@ -117,7 +117,7 @@ The whole thing is about 900 lines of plain JavaScript with no build step and no
 - Early holders are wallets that bought over $50 within 10 minutes of the first holder in the top 100, plus the top 10. They're remembered per coin, so one that drops out of the top 100 shows as "left top 100". Any sale of $100 or more by one of them (the whale threshold in Settings) adds a red row.
 - "Up Nx" on a sell alert is value over cost.
 - Median entry of recent buyers is buy volume over tokens bought, times supply. It's marked unreliable if it falls outside the last 30 minutes of price.
-- The airdrop flag fires when 50% or more of the top 100 holders (the pool left out) have transfers in and no buys. If GMGN's token stats include a phishing or rat trader share, 30% or more is flagged too. I couldn't confirm which stats field carries it, so it only shows when one is there.
+- The airdrop flag fires when 50% or more of the top 100 holders (the pool left out) have transfers in and no buys. GMGN's own Phishing number (from its token stats) shows next to it, and 30% or more is BAD.
 - Bundlers exiting means the bundler rate fell 4 points or more from its highest value in the last 30 minutes. The panel keeps those readings per coin.
 - Volume is too thin when the market cap is over $1M and the last 2 minute bar is under $500. Breakout, higher low and setup light callouts pause until it picks up.
 - The average entry is dollars in over tokens bought, using the market cap when the panel saw each buy. It only covers trades the journal logged.
