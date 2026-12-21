@@ -64,13 +64,13 @@ Tested in Chrome. Other Chromium browsers like Brave, Arc and Edge should work t
 <tr>
 <td valign="top">
 
-**Safety flags.** Wallet farms, same-size buy clusters, fresh wallets, tokens that showed up without a buy, bundler share and top 10 concentration.
+**Safety flags.** Wallet farms, same-size buy clusters, fresh wallets, tokens that showed up without a buy, bundler share and top 10 concentration. It also flags airdrop coins, where most of the top 100 never bought, and bundlers selling out.
 
-**Re-entry checklist.** Three things worth waiting for after a dump: selling slowing, a range that holds, a higher low. Plus a 20 minute cooling-off timer after you sell.
+**Re-entry checklist.** Three things worth waiting for after a dump: selling slowing, a range that holds, a higher low. Plus a cooling-off banner after you sell, 20 minutes by default.
 
 **Plan box.** Type an entry, stop and target, or click the levels it pulls off the chart. It shows risk, reward and R:R after GMGN's 2.4% round trip.
 
-**Journal and callouts.** Your opens and closes get logged locally with a CSV export, and a feed at the bottom keeps a short history of what changed and when.
+**Journal and callouts.** Your opens and closes get logged locally with a CSV export, and a feed at the bottom keeps a short history of what changed and when. If you add to a position below your average entry or your stop, a red row says so. You can also set a daily loss limit and the today line tracks it.
 
 </td>
 <td width="300" valign="top"><img src="docs/panel-bottom.png" width="300" alt="Bottom half of the panel: safety flags, re-entry checklist, plan box and callouts"></td>
@@ -94,6 +94,8 @@ Click the toolbar icon to open the settings page. Everything saves as you change
 - **Whale alert threshold.** How many dollars an early or top 10 wallet has to sell to flash the panel. Default $100.
 - **Refresh interval.** 8 to 60 seconds. Default 12.
 - **Thin gauge threshold.** The pressure gauge goes grey under this much volume. Default $300.
+- **Cooling-off banner.** Minutes the banner shows after you sell. Default 20.
+- **Daily loss limit.** Dollars. The today line shows your realized loss against it, turns red at 75%, and a banner shows at 100%. Default off.
 
 ## What it doesn't do
 
@@ -115,6 +117,11 @@ The whole thing is about 900 lines of plain JavaScript with no build step and no
 - Early holders are wallets that bought over $50 within 10 minutes of the first holder in the top 100, plus the top 10. They're remembered per coin, so one that drops out of the top 100 shows as "left top 100". Any sale of $100 or more by one of them (the whale threshold in Settings) adds a red row.
 - "Up Nx" on a sell alert is value over cost.
 - Median entry of recent buyers is buy volume over tokens bought, times supply. It's marked unreliable if it falls outside the last 30 minutes of price.
+- The airdrop flag fires when 50% or more of the top 100 holders (the pool left out) have transfers in and no buys. If GMGN's token stats include a phishing or rat trader share, 30% or more is flagged too. I couldn't confirm which stats field carries it, so it only shows when one is there.
+- Bundlers exiting means the bundler rate fell 4 points or more from its highest value in the last 30 minutes. The panel keeps those readings per coin.
+- Volume is too thin when the market cap is over $1M and the last 2 minute bar is under $500. Breakout, higher low and setup light callouts pause until it picks up.
+- The average entry is dollars in over tokens bought, using the market cap when the panel saw each buy. It only covers trades the journal logged.
+- The daily loss line adds up trades the journal closed since local midnight. Nothing here blocks or changes anything on GMGN's trade form.
 - The panel needs the page to load its own candle chart once, because it reuses that request. Give a fresh page a few seconds.
 - The plan chips only fill an input. Nothing gets submitted.
 - The journal picks up opens, adds and closes from GMGN's position line. Entry and exit are the market cap when the panel first saw the change. A position that was already partly sold when the panel first saw it isn't logged.

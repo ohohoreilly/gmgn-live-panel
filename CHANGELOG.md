@@ -2,6 +2,19 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-12-20
+
+### Added
+- An airdrop flag. If half or more of the top 100 holders got their tokens by transfer and never bought, the safety flags go to BAD and say how many. If GMGN's token stats carry a phishing or rat trader share, it's shown too and 30% or more is BAD.
+- A "volume too thin vs mcap" note. Over a $1M market cap with under $500 in the last 2 minutes, the breakout, higher low and setup light callouts stay off.
+- A bundlers exiting warning. The bundler rate is tracked per coin, and a fall of 4 points or more from the 30 minute high shows as "bundlers exiting: 35% → 29% in 6m". A bundler pass that came from a fall is no longer marked OK.
+- A cooling-off banner at the top of the panel after you sell, with the number of minutes in Settings (default 20).
+- A red row when you add to a position while the market cap is under your average entry or under your plan stop, with a callout and one alert per add.
+- A daily loss limit in Settings (off by default). The today line shows realized loss against it, goes red at 75%, and a banner shows at 100%.
+
+### Changed
+- Journal trades now record dollars in and tokens bought, so the average entry can be worked out after adds.
+
 ## [1.1.0] - 2026-12-19
 
 ### Added
