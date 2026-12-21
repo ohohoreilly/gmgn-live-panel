@@ -67,6 +67,16 @@
     const left = cool.until - t; return { left, mins: Math.ceil(left / 60) };
   }
 
+  // ---------- daily loss line ----------
+  // realized PnL in dollars of the trades closed since d0 (start of the local day, seconds)
+  const dayPnl = (journal, d0) => journal.reduce((a, x) => a + (x.x != null && x.x >= d0 && x.pnlUsd != null ? x.pnlUsd : 0), 0);
+  // limit = dollars or null (off); level is ok, warn at 75% of the limit, hit at 100%
+  function lossState(net, limit) {
+    if (!(limit > 0)) return null;
+    const loss = Math.max(0, -net), pct = loss / limit;
+    return { net, limit, pct, level: pct >= 1 ? 'hit' : pct >= 0.75 ? 'warn' : 'ok' };
+  }
+
   // ---------- adding below entry ----------
   // trade = a journal trade with cost (dollars put in) and tok (tokens, as dollars / mcap at each buy); older trades fall back to the open mcap
   const avgEntryMcap = tr => tr && tr.cost > 0 && tr.tok > 0 ? tr.cost / tr.tok : tr && tr.om > 0 ? tr.om : null;
@@ -265,7 +275,7 @@
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, avgEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, dayPnl, lossState, avgEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,7 +2,7 @@
 (() => {
   const SET = window.GMGN_SETTINGS;
   const $ = id => document.getElementById(id);
-  const num = ['whaleUsd', 'pollSec', 'thinUsd', 'coolMin'], flags = ['sound', 'notifications'];
+  const num = ['whaleUsd', 'pollSec', 'thinUsd', 'coolMin', 'dailyLossUsd'], flags = ['sound', 'notifications'];
   let timer;
 
   function show(s) {

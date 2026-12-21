@@ -40,6 +40,11 @@
       <span class="num"><input type="number" id="coolMin" min="1" max="240" step="1"> min</span>
     </label>
 
+    <label class="row">
+      <span><b>Daily loss limit</b><small>Dollars. The panel shows today's realized loss against it, turns red at 75% and shows a banner at 100%. Leave empty for off. Display only.</small></span>
+      <span class="num">$ <input type="number" id="dailyLossUsd" min="1" max="10000000" step="1" placeholder="off"></span>
+    </label>
+
     <div class="actions">
       <button id="reset" type="button">Reset to defaults</button>
       <span id="status" class="dim"></span>

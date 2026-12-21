@@ -2,7 +2,7 @@
 (function (g) {
   if (g.__gmgnPanelSkip) return;
   const NS = g.__gmgnPanelNS;
-  const { S, store, now, esc, fmt, short, parseMc, mintFromPath, hhmm, median, MIN, alive, die, isDead } = NS;
+  const { S, store, now, esc, fmt, short, parseMc, mintFromPath, hhmm, dayStart, median, MIN, alive, die, isDead } = NS;
   const { rrOf, pc } = NS;
   const { callout, COOL } = NS;
   const cur = NS.cur;
@@ -71,7 +71,7 @@
   function build() {
     if (root) return;
     root = document.createElement('div'); root.id = 'gmgnp';
-    root.innerHTML = '<div class="hd"><b>GMGN live</b><button data-a="min" title="collapse">▁</button></div><div class="ban"></div><div class="coolban"></div>' +
+    root.innerHTML = '<div class="hd"><b>GMGN live</b><button data-a="min" title="collapse">▁</button></div><div class="ban"></div><div class="coolban"></div><div class="lossban">daily loss limit hit</div>' +
       '<div class="top"><div class="gauge"><div class="gbar"><i class="gb idle"></i><i class="gs idle"></i></div><div class="gt dim">…</div><div class="gsub dim"></div></div><div class="light grey"></div></div><div class="lcap dim"></div><div class="cdw"></div><div class="bd"></div><div class="co"></div>';
     document.documentElement.appendChild(root);
     store.get('pos').then(p => { if (p) { pos = p; applyPos(); } if (p && p.min) root.classList.add('min'); });
@@ -133,6 +133,9 @@
     // today's journal strip (collapsible list)
     { const T = todayTrades(), closed = T.filter(x => x.x != null), net = closed.reduce((a, x) => a + (x.pnlUsd || 0), 0), wp = T.filter(x => x.plan).length, ad = T.filter(x => x.adds > 0).length;
       o += `<div class="sec jr"><button class="tgl" data-tog="j">${S.ui.j ? '▾' : '▸'} journal</button> today: trades <b>${T.length}</b> · net PnL <span class="${net < 0 ? 'bad' : net > 0 ? 'ok' : 'dim'}">${net < 0 ? '-' : net > 0 ? '+' : ''}$${fmt(Math.abs(net))}</span> · with plan <b>${wp}/${T.length}</b> · added mid-trade <b>${ad}</b>`;
+      const ls = NS.lossState(NS.dayPnl(S.journal, dayStart()), NS.settings.dailyLossUsd), lb = root.querySelector('.lossban');
+      if (ls) o += `<br><span class="${ls.level === 'ok' ? 'dim' : 'bad'}">today: ${ls.net < 0 ? '-' : ls.net > 0 ? '+' : ''}$${fmt(Math.abs(ls.net))} of -$${fmt(ls.limit)} limit</span>`;
+      if (lb) lb.style.display = ls && ls.level === 'hit' ? 'block' : 'none';
       if (S.ui.j) {
         o += ' <button class="tgl" data-act="csv">copy CSV</button>';
         o += T.length ? T.slice().reverse().map(x => `<div class="row">${hhmm(x.o)} ${esc(x.sym)} · in $${fmt(x.om)}${x.x != null ? ` → out $${fmt(x.xm)} · <span class="${x.pnlUsd < 0 ? 'bad' : 'ok'}">${x.pnlUsd == null ? '?' : (x.pnlUsd < 0 ? '-' : '+') + '$' + fmt(Math.abs(x.pnlUsd))}${x.pnlPct != null ? ' ' + x.pnlPct + '%' : ''}</span>` : ' · <span class="flag">open</span>'} · adds ${x.adds} · ${x.plan ? 'plan' + (x.rr != null ? ' R:R ' + x.rr.toFixed(1) : '') : 'no plan'}</div>`).join('') : '<div class="dim">no trades logged today</div>';

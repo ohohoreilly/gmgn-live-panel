@@ -133,3 +133,20 @@ test('adding below entry: under the average entry, or under the plan stop', () =
   assert.equal(NS.addBelow(null, 50000, 60000), null);
   assert.equal(NS.addBelow(87000, 50000, null), null);
 });
+
+test('dayPnl sums trades closed today and ignores open or older ones', () => {
+  const d0 = 1000;
+  const j = [{ x: 1500, pnlUsd: -300 }, { x: 2000, pnlUsd: -170 }, { x: 2500, pnlUsd: 50 }, { x: 900, pnlUsd: -999 }, { x: null }, { x: 1600, pnlUsd: null }];
+  assert.equal(NS.dayPnl(j, d0), -420);
+  assert.equal(NS.dayPnl([], d0), 0);
+});
+
+test('lossState: ok under 75% of the limit, warn from 75%, hit at 100%, off without a limit', () => {
+  assert.equal(NS.lossState(-470, null), null);
+  assert.equal(NS.lossState(-470, 0), null);
+  assert.equal(NS.lossState(-300, 500).level, 'ok');
+  assert.equal(NS.lossState(-375, 500).level, 'warn');
+  assert.equal(NS.lossState(-470, 500).level, 'warn');
+  assert.equal(NS.lossState(-500, 500).level, 'hit');
+  assert.equal(NS.lossState(200, 500).pct, 0);
+});
