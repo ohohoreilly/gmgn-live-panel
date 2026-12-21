@@ -98,3 +98,33 @@ test('volume too thin vs mcap: over $1M market cap and the last 2m bar under $50
   assert.equal(NS.volThinVsMcap(500000, [10]), false);
   assert.equal(NS.volThinVsMcap(2e6, []), false);
 });
+
+// bundlers exiting
+const hist = (...pts) => pts.map(([m, r]) => ({ t: NOW - m * 60, r }));
+
+test('bundler history keeps 30 minutes and skips repeated values', () => {
+  let h = NS.bundlerPush([], 0.35, NOW - 2400);
+  h = NS.bundlerPush(h, 0.35, NOW - 2390);       // same value, 10 s later: not added
+  assert.equal(h.length, 1);
+  h = NS.bundlerPush(h, 0.33, NOW - 500);         // the point from over 30 minutes earlier falls out
+  assert.deepEqual(h.map(x => x.r), [0.33]);
+  assert.deepEqual(NS.bundlerPush(h, null, NOW), h);
+  assert.equal(NS.bundlerPush(h, 0.33, NOW - 150).length, 2); // 6 minutes later the same value is kept
+});
+
+test('bundlers exiting: a fall of 4 points from the 30 minute high', () => {
+  const ex = NS.bundlerExit(hist([8, 0.35], [6, 0.34], [0, 0.29]), NOW);
+  assert.deepEqual({ from: ex.from, to: ex.to, mins: ex.mins }, { from: 0.35, to: 0.29, mins: 8 });
+  assert.equal(NS.bundlerExit(hist([8, 0.35], [0, 0.31]), NOW).to, 0.31); // exactly 4 points counts
+  assert.equal(NS.bundlerExit(hist([8, 0.35], [0, 0.32]), NOW), null);
+  assert.equal(NS.bundlerExit(hist([40, 0.5], [0, 0.3]), NOW), null);     // the high is older than 30 minutes and one point is left
+  assert.equal(NS.bundlerExit(hist([0, 0.3]), NOW), null);
+});
+
+test('a bundler pass that came from a fall is not ok', () => {
+  const small = { from: 0.2, to: 0.15, mins: 5 }, big = { from: 0.35, to: 0.29, mins: 6 };
+  assert.equal(NS.withBundlerExit('ok', null), 'ok');
+  assert.equal(NS.withBundlerExit('ok', small), 'flag');
+  assert.equal(NS.withBundlerExit('ok', big), 'bad');
+  assert.equal(NS.withBundlerExit('operator', small), 'operator');
+});

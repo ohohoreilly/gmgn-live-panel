@@ -86,9 +86,20 @@
     for (const [w, o] of combos) {
       const j = await getJson(`/defi/quotation/v1/rank/sol/swaps/${w}?orderby=${o}&direction=desc&limit=100`).catch(() => null);
       const t = (j?.data?.rank || []).find(x => x.address === S.mint);
-      if (t) { S.stats = t; S.lastStats = Date.now(); return; }
+      if (t) { S.stats = t; S.lastStats = Date.now(); trackBundler(); return; }
     }
     S.lastStats = Date.now(); // not on any rank list; keep text fallback
+  }
+  // bundler_rate per mint across polls: in memory and in chrome.storage.local (first value seen plus the last 30 minutes, at most 60 points)
+  function trackBundler() {
+    const r = S.stats && S.stats.bundler_rate, t = now(); if (r == null || isNaN(+r)) return;
+    const b = S.bund;
+    if (!b.first) b.first = { r: +r, t };
+    b.hist = NS.bundlerPush(b.hist, +r, t);
+    const ex = NS.bundlerExit(b.hist, t);
+    if (ex && !S.bundExitSeen) callout('bad', `Bundlers exiting: ${Math.round(ex.from * 100)}% → ${Math.round(ex.to * 100)}% in ${ex.mins}m`);
+    S.bundExitSeen = !!ex;
+    store.set('bund_' + S.mint, b);
   }
   function parseText() {
     const main = document.querySelector('main'); // GMGN puts zero-width spaces between the labels and values, so strip them before matching
@@ -189,6 +200,6 @@
     NS.updateTop();
   }
 
-  Object.assign(NS, { pollCandles, pollHolders, pollStats, pollTrades, applyTrades, parseText, trackSell, trackJournal, trackEarly, addAlert, todayTrades, journalCsv, planInfo });
+  Object.assign(NS, { pollCandles, pollHolders, pollStats, pollTrades, applyTrades, parseText, trackSell, trackJournal, trackEarly, trackBundler, addAlert, todayTrades, journalCsv, planInfo });
 
 })(typeof window !== 'undefined' ? window : globalThis);

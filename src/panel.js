@@ -13,7 +13,7 @@
 
   function reset() {
     Object.assign(S, { t0: Date.now(), mint: mintFromPath(), candleTpl: null, candles: [], mcap: null, struct: null, holders: [], prevSell: {}, sellAt: {}, alerts: [], hcheck: null, stats: null, pos: null, plan: {}, errN: 0, backoff: 0, lastHolders: 0, lastStats: 0, side: {}, lastStruct: null, err: '', firstHolders: true,
-      track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined,
+      track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined, bund: { first: null, hist: [] }, bundExitSeen: false,
       tradesTpl: null, gauge: null, gaugeErr: '', prevPct: {}, whaleQ: [], co: [], coSeen: 0, cool: null, snap: {}, stab: {} });
     const mint = S.mint;
     if (mint) {
@@ -22,6 +22,7 @@
       store.get('cool_' + mint).then(v => { if (S.mint === mint && v) { S.cool = v; updateCool(); } });
       store.get('plan_' + mint).then(p => { if (S.mint === mint) { S.plan = p || {}; render(true); } });
       S.trackP = store.get('early_' + mint).then(v => { if (S.mint === mint && v && v.w) S.track = v; });
+      store.get('bund_' + mint).then(v => { if (S.mint === mint && v && Array.isArray(v.hist)) S.bund = { first: S.bund.first || v.first || null, hist: v.hist.concat(S.bund.hist).sort((a, b) => a.t - b.t).slice(-60) }; });
       store.get('sell_' + mint).then(v => { if (S.mint === mint) S.sellRec = v || null; });
     }
   }
@@ -182,12 +183,13 @@
     }
     // 4 safety
     o += '<div class="sec"><h4>Safety flags</h4>';
-    const phr = NS.phishRatio(st), hf = h ? (phr != null && phr >= NS.PHISH_BAD ? 'bad' : h.flag) : null;
+    const phr = NS.phishRatio(st), bx = NS.bundlerExit(S.bund.hist, t), hf = h ? (phr != null && phr >= NS.PHISH_BAD ? 'bad' : NS.withBundlerExit(h.flag, bx)) : null;
     if (h) o += `<span class="${hf === 'ok' ? 'ok' : hf === 'flag' ? 'flag' : 'bad'}">${hf.toUpperCase()}</span> farm ${h.farmN}/${h.farm}% · size ${h.sizeN}/${h.size}% · tight ${h.tight}% · fresh ${h.fresh}% · xo ${h.xoN}/${h.xo}% · bigNoBuy ${h.bigNoBuy}%` +
       (st ? ` · bund ${Math.round((st.bundler_rate || 0) * 100)}% · t10 ${Math.round(st.top_10_holder_rate * 100)}% · sm ${st.smart_degen_count ?? '-'} · snipers ${st.sniper_count ?? '-'}` : '');
     else o += '<span class="dim">loading…</span>';
     if (h && h.airdrop) o += `<div class="alert">airdropped: ${h.airN} of top ${h.airOf} never bought</div>`;
     else if (h && h.airN) o += `<br><span class="dim">${h.airN} of top ${h.airOf} got tokens by transfer without buying</span>`;
+    if (bx) o += `<div class="alert">bundlers exiting: ${Math.round(bx.from * 100)}% → ${Math.round(bx.to * 100)}% in ${bx.mins}m</div>`;
     { const ph = phr; if (ph != null) o += ph >= NS.PHISH_BAD ? `<div class="alert">phishing ${Math.round(ph * 100)}% (GMGN)</div>` : `<br><span class="dim">phishing ${Math.round(ph * 100)}% (GMGN)</span>`; }
     o += '</div>';
     // 5 re-entry checklist

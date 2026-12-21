@@ -60,6 +60,25 @@
     return r;
   }
 
+  // ---------- bundlers exiting ----------
+  // hist = [{ t, r }] of bundler_rate (0 to 1) in seconds, oldest first. Keeps 30 minutes, at most 60 points; a point is added when the rate changes or 5 minutes pass.
+  const BUND_WINDOW = 1800, BUND_DROP = 0.04, BUND_HEAVY = 0.3;
+  function bundlerPush(hist, r, t) {
+    if (r == null || !isFinite(r)) return hist;
+    const h = hist.filter(x => t - x.t <= BUND_WINDOW), last = h[h.length - 1];
+    if (!last || last.r !== r || t - last.t >= 300) h.push({ t, r });
+    return h.slice(-60);
+  }
+  // fell by 4 points or more from the highest value in the last 30 minutes? returns { from, to, mins } or null
+  function bundlerExit(hist, t) {
+    const h = hist.filter(x => t - x.t <= BUND_WINDOW); if (h.length < 2) return null;
+    const last = h[h.length - 1]; let mx = h[0]; h.forEach(x => { if (x.r > mx.r) mx = x; });
+    if (mx.r - last.r < BUND_DROP - 1e-9) return null;
+    return { from: mx.r, to: last.r, mins: Math.max(1, Math.round((last.t - mx.t) / 60)) };
+  }
+  // a bundler pass that came from a fall is not clean: ok becomes orange, or red if the bundles were 30% or more
+  const withBundlerExit = (flag, ex) => ex && flag === 'ok' ? (ex.from >= BUND_HEAVY ? 'bad' : 'flag') : flag;
+
   // ---------- structure ----------
     function pivots(c, k = 3) {
     const hi = [], lo = [];
@@ -221,7 +240,7 @@
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);

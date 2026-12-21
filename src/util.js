@@ -10,7 +10,7 @@
   // ---------- state (one object shared by every file) ----------
   const S = { t0: Date.now(), mint: null, candleTpl: null, candles: [], mcap: null, struct: null, holders: [], prevSell: {}, sellAt: {}, alerts: [], hcheck: null, stats: null, pos: null,
     plan: {}, errN: 0, backoff: 0, lastHolders: 0, lastStats: 0, side: {}, lastStruct: null, err: '', timer: null, firstHolders: true,
-    track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined,
+    track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined, bund: { first: null, hist: [] },
     tradesTpl: null, gauge: null, gaugeErr: '', prevPct: {}, whaleQ: [], co: [], coSeen: 0, cool: null, snap: {}, stab: {}, journal: [], jq: Promise.resolve(), ui: { co: false, j: false, e: true } };
 
   // ---------- storage (chrome.storage.local, localStorage fallback for tests) ----------
