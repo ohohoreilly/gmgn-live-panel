@@ -22,6 +22,27 @@
     }
     return best.length >= 4 ? best : [];
   };
+  // airdrop heuristic: most of the top 100 got their tokens by transfer and never bought (the usual shape of a phishing / airdrop coin).
+  // The pool (largest holder with no buys) is left out. Needs at least 10 holders to say anything.
+  const AIR_SHARE = 0.5, AIR_MIN = 10, PHISH_BAD = 0.3;
+  function airdropCheck(raw) {
+    const poolIdx = raw.findIndex(h => h.amount_percentage > 0.08 && !(h.buy_volume_cur > 0));
+    const l = raw.filter((h, i) => i !== poolIdx);
+    const n = l.filter(h => !(h.buy_volume_cur > 0) && h.history_transfer_in_amount > 0).length;
+    return { n, of: l.length, bad: l.length >= AIR_MIN && n / l.length >= AIR_SHARE };
+  }
+  // GMGN's own phishing / rat-trader share of holders, if the token stats carry one (0 to 1, or null)
+  function phishRatio(st) {
+    if (!st) return null;
+    for (const k of ['phishing_ratio', 'rat_trader_amount_rate']) { const v = +st[k]; if (st[k] != null && st[k] !== '' && isFinite(v) && v >= 0) return v > 1 ? v / 100 : v; }
+    return null;
+  }
+  // 2-minute volume far below market cap: breakout and trend alerts mean nothing there
+  const THIN_MCAP = 1e6, THIN_VOL2M = 500;
+  function volThinVsMcap(mcap, bars) {
+    if (!(mcap > THIN_MCAP) || !bars || !bars.length) return false;
+    return bars[bars.length - 1] < THIN_VOL2M;
+  }
   function holderCheck(raw, t = now()) {
     const poolIdx = raw.findIndex(h => h.amount_percentage > 0.08 && !(h.buy_volume_cur > 0));
     const l = raw.filter((h, i) => i !== poolIdx);
@@ -33,7 +54,9 @@
     const tight = Object.values(fund).filter(v => v.length >= 2 && Math.max(...v.map(h => h.native_transfer.timestamp)) - Math.min(...v.map(h => h.native_transfer.timestamp)) < 6 * 3600).flat();
     const farm = farmGroup(l);
     const r = { size: pc(size), sizeN: size.length, fresh: pc(fresh), xo: pc(xo), xoN: xo.length, tight: pc(tight), bigNoBuy: pc(bigNoBuy), farm: pc(farm), farmN: farm.length };
-    r.flag = (r.size > 5 || r.farmN >= 10 || r.farm > 8) ? 'operator' : (r.bigNoBuy > 0 || r.xo > 3 || r.fresh > 8 || r.tight > 10 || r.size > 10 || r.farmN >= 6) ? 'flag' : 'ok';
+    const air = airdropCheck(raw);
+    r.airN = air.n; r.airOf = air.of; r.airdrop = air.bad;
+    r.flag = air.bad ? 'bad' : (r.size > 5 || r.farmN >= 10 || r.farm > 8) ? 'operator' : (r.bigNoBuy > 0 || r.xo > 3 || r.fresh > 8 || r.tight > 10 || r.size > 10 || r.farmN >= 6) ? 'flag' : 'ok';
     return r;
   }
 
@@ -198,7 +221,7 @@
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);

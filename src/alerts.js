@@ -60,14 +60,15 @@
     let ck = ck0;
     if (ck0) { ck = { ...ck0, c1: stable('c1', ck0.c1), c2: stable('c2', ck0.c2), c3: stable('c3', ck0.c3), volOk: stable('volOk', ck0.volOk) }; ck.met = [ck.c1, ck.c2, ck.c3].filter(x => x === 'ok').length; }
     { const rr = L.rr; L.met = ck ? ck.met : 0; L.k = stable('light', L.met === 3 && rr != null && rr >= 2 ? 'green' : L.met >= 2 ? 'amber' : 'grey'); }
+    const thin = S.thinVol = NS.volThinVsMcap(S.mcap, sc && sc.bars); // breakout, higher-low and light callouts mean little on this little volume
     if (sn.init && sc) {
       if (sn.state && sn.state !== 'broken' && sc.state === 'broken') {
         const m = /lost last higher low (\$[\d.]+[kM]?)/.exec(sc.text);
         callout('bad', m ? `Price lost the last higher low ${m[1]} — uptrend broken` : `Structure broken: ${sc.text.replace(/^broken: /, '')}`);
       }
-      if (sc.brk && sn.brk === sc.brk && sn.above === false && sc.above) callout(sc.vtag === 'rising' ? 'ok' : 'info', `Breakout above $${fmt(sc.brk)} on ${sc.vtag || 'flat'} volume`);
+      if (!thin && sc.brk && sn.brk === sc.brk && sn.above === false && sc.above) callout(sc.vtag === 'rising' ? 'ok' : 'info', `Breakout above $${fmt(sc.brk)} on ${sc.vtag || 'flat'} volume`);
       const pb = sc.pb, nh = pb ? pb.hl.length : 0;
-      if (pb && sn.rLow === Math.round(pb.rLow) && nh > sn.hlN) callout('ok', `New higher low $${fmt(pb.hl[nh - 1].p)} > $${fmt(pb.rLow)}`);
+      if (!thin && pb && sn.rLow === Math.round(pb.rLow) && nh > sn.hlN) callout('ok', `New higher low $${fmt(pb.hl[nh - 1].p)} > $${fmt(pb.rLow)}`);
       if (ck && sn.ck) {
         const lab = { c1: 'Selling slowing', c2: ck.c2t.replace(/ of 15m$/, '').replace(/^range held/, 'Range since break held'), c3: 'Higher low present' };
         ['c1', 'c2', 'c3'].forEach(k => {
@@ -76,7 +77,7 @@
         });
         if (ck.volOk && !sn.volOk) callout('ok', 'Volume falling: last 3 bars < 50% of peak');
       }
-      if (sn.light && sn.light !== L.k) callout(L.k === 'green' ? 'ok' : 'info', `Setup light ${sn.light} → ${L.k} (${L.met} of 3, chart R:R ${L.rr != null ? L.rr.toFixed(1) : 'n/a'})`);
+      if (!thin && sn.light && sn.light !== L.k) callout(L.k === 'green' ? 'ok' : 'info', `Setup light ${sn.light} → ${L.k} (${L.met} of 3, chart R:R ${L.rr != null ? L.rr.toFixed(1) : 'n/a'})`);
     }
     Object.assign(sn, { init: true, state: sc && sc.state, brk: sc && sc.brk, above: sc && sc.above, rLow: sc && sc.pb ? Math.round(sc.pb.rLow) : null, hlN: sc && sc.pb ? sc.pb.hl.length : 0, ck: ck ? { c1: ck.c1, c2: ck.c2, c3: ck.c3 } : null, volOk: ck ? ck.volOk : false, light: L.k });
   }

@@ -56,3 +56,45 @@ test('pc sums holder percentages to one decimal', () => {
   assert.equal(NS.pc([{ amount_percentage: 0.0123 }, { amount_percentage: 0.0201 }]), 3.2);
   assert.equal(NS.pc([]), 0);
 });
+
+// holders that got tokens by transfer and never bought
+const airdropped = i => wallet(i, { buy_volume_cur: 0, history_transfer_in_amount: 1000, amount_percentage: 0.005, start_holding_at: NOW - 100000 });
+
+test('airdrop: half or more of the holders received tokens by transfer without buying', () => {
+  const list = [...Array.from({ length: 5 }, (_, i) => airdropped(i)), ...Array.from({ length: 5 }, (_, i) => wallet(10 + i, { start_holding_at: NOW - 90000 - i * 7000, native_balance: String((i + 1) * 3e9) }))];
+  const r = NS.holderCheck(list, NOW);
+  assert.equal(r.airN, 5);
+  assert.equal(r.airOf, 10);
+  assert.equal(r.airdrop, true);
+  assert.equal(r.flag, 'bad');
+  assert.equal(NS.holderCheck(list.slice(1), NOW).airdrop, false); // 4 of 9
+});
+
+test('airdrop: 99 of 100 never bought is flagged, and the pool is not counted', () => {
+  const pool = { address: 'pool', amount_percentage: 0.2, buy_volume_cur: 0 };
+  const list = [pool, ...Array.from({ length: 99 }, (_, i) => airdropped(i)), wallet(200)];
+  const a = NS.airdropCheck(list);
+  assert.equal(a.of, 100);
+  assert.equal(a.n, 99);
+  assert.equal(a.bad, true);
+});
+
+test('airdrop: needs at least 10 holders, and a holder that bought is not an airdrop', () => {
+  assert.equal(NS.airdropCheck(Array.from({ length: 9 }, (_, i) => airdropped(i))).bad, false);
+  const bought = Array.from({ length: 20 }, (_, i) => wallet(i, { history_transfer_in_amount: 500 }));
+  assert.equal(NS.airdropCheck(bought).n, 0);
+});
+
+test('phishRatio reads a GMGN share as 0 to 1 and ignores missing fields', () => {
+  assert.equal(NS.phishRatio(null), null);
+  assert.equal(NS.phishRatio({ symbol: 'X' }), null);
+  assert.equal(NS.phishRatio({ phishing_ratio: 0.99 }), 0.99);
+  assert.equal(NS.phishRatio({ rat_trader_amount_rate: '35' }), 0.35);
+});
+
+test('volume too thin vs mcap: over $1M market cap and the last 2m bar under $500', () => {
+  assert.equal(NS.volThinVsMcap(2e6, [900, 800, 120]), true);
+  assert.equal(NS.volThinVsMcap(2e6, [900, 800, 700]), false);
+  assert.equal(NS.volThinVsMcap(500000, [10]), false);
+  assert.equal(NS.volThinVsMcap(2e6, []), false);
+});

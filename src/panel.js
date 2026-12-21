@@ -146,6 +146,7 @@
         const hlt = pb.hl.length > 1 ? `higher lows ${pb.hl.map(x => '$' + fmt(x.p)).join(', ')} > $${fmt(pb.rLow)}` : pb.hl.length ? `higher low forming ($${fmt(pb.hl[0].p)} > $${fmt(pb.rLow)})` : pb.forming ? `higher low unconfirmed above $${fmt(pb.rLow)}` : 'no higher low yet';
         o += `<br>range held ${Math.round(pb.heldMin)}m · ${hlt}`;
       } else o += `<br>swing highs ${sc.hi.map(fl).join(' → ') || '-'} · lows ${sc.lo.map(fl).join(' → ') || '-'}`;
+      if (S.thinVol) o += '<br><span class="flag">volume too thin vs mcap</span> <span class="dim">(breakout and trend alerts off)</span>';
       o += `<br>last breakout ${sc.brk ? `$${fmt(sc.brk)} · price ${sc.above ? '<span class="ok">above</span>' : '<span class="bad">below</span>'}` : '<span class="dim">none in window</span>'}`;
       const mx = Math.max(...sc.bars, 1);
       o += `<div class="spark">${sc.bars.map(b => `<i style="height:${Math.max(1, Math.round(b / mx * 22))}px" title="${fmt(b)}"></i>`).join('')}</div>2m vol ${sc.bars.slice(-5).map(fmt).join(' ')} · <span class="${sc.vtag === 'rising' ? 'ok' : sc.vtag === 'falling' ? 'flag' : 'dim'}">${sc.vtag || ''}</span>`;
@@ -181,9 +182,13 @@
     }
     // 4 safety
     o += '<div class="sec"><h4>Safety flags</h4>';
-    if (h) o += `<span class="${h.flag === 'ok' ? 'ok' : h.flag === 'flag' ? 'flag' : 'bad'}">${h.flag.toUpperCase()}</span> farm ${h.farmN}/${h.farm}% · size ${h.sizeN}/${h.size}% · tight ${h.tight}% · fresh ${h.fresh}% · xo ${h.xoN}/${h.xo}% · bigNoBuy ${h.bigNoBuy}%` +
+    const phr = NS.phishRatio(st), hf = h ? (phr != null && phr >= NS.PHISH_BAD ? 'bad' : h.flag) : null;
+    if (h) o += `<span class="${hf === 'ok' ? 'ok' : hf === 'flag' ? 'flag' : 'bad'}">${hf.toUpperCase()}</span> farm ${h.farmN}/${h.farm}% · size ${h.sizeN}/${h.size}% · tight ${h.tight}% · fresh ${h.fresh}% · xo ${h.xoN}/${h.xo}% · bigNoBuy ${h.bigNoBuy}%` +
       (st ? ` · bund ${Math.round((st.bundler_rate || 0) * 100)}% · t10 ${Math.round(st.top_10_holder_rate * 100)}% · sm ${st.smart_degen_count ?? '-'} · snipers ${st.sniper_count ?? '-'}` : '');
     else o += '<span class="dim">loading…</span>';
+    if (h && h.airdrop) o += `<div class="alert">airdropped: ${h.airN} of top ${h.airOf} never bought</div>`;
+    else if (h && h.airN) o += `<br><span class="dim">${h.airN} of top ${h.airOf} got tokens by transfer without buying</span>`;
+    { const ph = phr; if (ph != null) o += ph >= NS.PHISH_BAD ? `<div class="alert">phishing ${Math.round(ph * 100)}% (GMGN)</div>` : `<br><span class="dim">phishing ${Math.round(ph * 100)}% (GMGN)</span>`; }
     o += '</div>';
     // 5 re-entry checklist
     o += '<div class="sec"><h4>Re-entry checklist</h4>';
