@@ -22,13 +22,20 @@
     }
     return best.length >= 4 ? best : [];
   };
-  // airdrop heuristic: most of the top 100 got their tokens by transfer and never bought (the usual shape of a phishing / airdrop coin).
-  // The pool (largest holder with no buys) is left out. Needs at least 10 holders to say anything.
+  // airdrop heuristic: most of the top 100 got their tokens by transfer, not by buying (the usual shape of a phishing / airdrop coin).
+  // Scam coins often give each wallet a token buy (USFF: $0.92 each), so a holder counts when buys are under $1,
+  // or when transfers make up half or more of what it holds. The pool is left out. Needs at least 10 holders.
   const AIR_SHARE = 0.5, AIR_MIN = 10, PHISH_BAD = 0.3;
+  const gotByTransfer = h => {
+    const tin = +h.history_transfer_in_amount || 0; if (tin <= 0) return false;
+    if ((+h.buy_volume_cur || 0) < 1) return true;
+    const held = +h.accu_amount || +h.amount_cur || 0;
+    return held > 0 && tin >= 0.5 * held;
+  };
   function airdropCheck(raw) {
     const poolIdx = raw.findIndex(h => h.amount_percentage > 0.08 && !(h.buy_volume_cur > 0));
     const l = raw.filter((h, i) => i !== poolIdx);
-    const n = l.filter(h => !(h.buy_volume_cur > 0) && h.history_transfer_in_amount > 0).length;
+    const n = l.filter(gotByTransfer).length;
     return { n, of: l.length, bad: l.length >= AIR_MIN && n / l.length >= AIR_SHARE };
   }
   // GMGN's "Phishing" share: top_entrapment_trader_percentage on /api/v1/token_stat (0 to 1, or null)

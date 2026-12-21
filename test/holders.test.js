@@ -83,6 +83,12 @@ test('airdrop: needs at least 10 holders, and a holder that bought is not an air
   assert.equal(NS.airdropCheck(Array.from({ length: 9 }, (_, i) => airdropped(i))).bad, false);
   const bought = Array.from({ length: 20 }, (_, i) => wallet(i, { history_transfer_in_amount: 500 }));
   assert.equal(NS.airdropCheck(bought).n, 0);
+  // USFF shape: each wallet has a token buy under $1 and the rest came by transfer
+  const usff = Array.from({ length: 100 }, (_, i) => wallet(i, { buy_volume_cur: 0.92, amount_cur: 520748, accu_amount: 520748, history_transfer_in_amount: 520654 }));
+  assert.equal(NS.airdropCheck(usff).bad, true);
+  // a real buyer who also moved some tokens in from another wallet still counts as a buyer
+  const mixed = Array.from({ length: 20 }, (_, i) => wallet(i, { amount_cur: 1000, history_transfer_in_amount: 200 }));
+  assert.equal(NS.airdropCheck(mixed).n, 0);
 });
 
 test('phishRatio reads a GMGN share as 0 to 1 and ignores missing fields', () => {

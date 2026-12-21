@@ -5,7 +5,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [1.2.0] - 2026-12-20
 
 ### Added
-- An airdrop flag. If half or more of the top 100 holders got their tokens by transfer and never bought, the safety flags go to BAD and say how many. GMGN's own Phishing number is shown too, and 30% or more is BAD.
+- An airdrop flag. If half or more of the top 100 holders got their tokens by transfer instead of buying (a token buy under $1 doesn't count), the safety flags go to BAD and say how many. GMGN's own Phishing number is shown too, and 30% or more is BAD.
 - A "volume too thin vs mcap" note. Over a $1M market cap with under $500 in the last 2 minutes, the breakout, higher low and setup light callouts stay off.
 - A bundlers exiting warning. The bundler rate is tracked per coin, and a fall of 4 points or more from the 30 minute high shows as "bundlers exiting: 35% → 29% in 6m". A bundler pass that came from a fall is no longer marked OK.
 - A cooling-off banner at the top of the panel after you sell, with the number of minutes in Settings (default 20).
