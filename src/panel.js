@@ -13,7 +13,7 @@
 
   function reset() {
     Object.assign(S, { t0: Date.now(), mint: mintFromPath(), candleTpl: null, candles: [], mcap: null, struct: null, holders: [], prevSell: {}, sellAt: {}, alerts: [], hcheck: null, stats: null, pos: null, plan: {}, errN: 0, backoff: 0, lastHolders: 0, lastStats: 0, side: {}, lastStruct: null, err: '', firstHolders: true,
-      track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined, bund: { first: null, hist: [] }, bundExitSeen: false,
+      track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined, bund: { first: null, hist: [] }, bundExitSeen: false, addBelow: null,
       tradesTpl: null, gauge: null, gaugeErr: '', prevPct: {}, whaleQ: [], co: [], coSeen: 0, cool: null, snap: {}, stab: {} });
     const mint = S.mint;
     if (mint) {
@@ -129,6 +129,7 @@
     if (S.pos?.bought) o += `<br>pos: bought $${esc(S.pos.bought)} (${esc(S.pos.boughtSol)} SOL) sold $${esc(S.pos.sold)} · PnL <span class="${S.pos.pnl.startsWith('-') ? 'bad' : 'ok'}">${esc(S.pos.pnl)} (${esc(S.pos.pnlPct)})</span>`;
     else o += '<br><span class="dim">pos: none</span>';
     o += '</div>';
+    if (S.addBelow && t - S.addBelow.t < 1800) o += `<div class="alert"><b>${esc(S.addBelow.msg)}</b> <span class="dim">${Math.round((t - S.addBelow.t) / 60)}m ago</span></div>`;
     // today's journal strip (collapsible list)
     { const T = todayTrades(), closed = T.filter(x => x.x != null), net = closed.reduce((a, x) => a + (x.pnlUsd || 0), 0), wp = T.filter(x => x.plan).length, ad = T.filter(x => x.adds > 0).length;
       o += `<div class="sec jr"><button class="tgl" data-tog="j">${S.ui.j ? '▾' : '▸'} journal</button> today: trades <b>${T.length}</b> · net PnL <span class="${net < 0 ? 'bad' : net > 0 ? 'ok' : 'dim'}">${net < 0 ? '-' : net > 0 ? '+' : ''}$${fmt(Math.abs(net))}</span> · with plan <b>${wp}/${T.length}</b> · added mid-trade <b>${ad}</b>`;

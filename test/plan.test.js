@@ -114,3 +114,22 @@ test('coolLeft counts the cooling-off window down, rounding minutes up', () => {
   assert.equal(NS.coolLeft(cool, 1000 + 1200), null);
   assert.equal(NS.coolLeft(null, 1000), null);
 });
+
+test('average entry is dollars in over tokens bought, falling back to the open mcap', () => {
+  assert.equal(NS.avgEntryMcap({ om: 80000 }), 80000);
+  assert.equal(NS.avgEntryMcap(null), null);
+  let tr = { om: 100000, lastB: 100 };
+  tr = { ...tr, ...NS.entryAdd(tr, 100, 50000) };
+  near(NS.avgEntryMcap(tr), 200 / (100 / 100000 + 100 / 50000));
+  tr = { ...tr, ...NS.entryAdd(tr, 200, 200000) };
+  near(tr.cost, 400);
+  assert.deepEqual(NS.entryAdd({ cost: 5, tok: 1 }, 0, 10), { cost: 5, tok: 1 });
+});
+
+test('adding below entry: under the average entry, or under the plan stop', () => {
+  assert.deepEqual(NS.addBelow(87000, null, 62000), { why: 'entry', ref: 87000, now: 62000 });
+  assert.equal(NS.addBelow(87000, null, 90000), null);
+  assert.deepEqual(NS.addBelow(87000, 95000, 90000), { why: 'stop', ref: 95000, now: 90000 });
+  assert.equal(NS.addBelow(null, 50000, 60000), null);
+  assert.equal(NS.addBelow(87000, 50000, null), null);
+});

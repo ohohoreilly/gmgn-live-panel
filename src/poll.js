@@ -145,10 +145,19 @@
       } else if (!open) {
         if ((last == null && sd < 0.5) || (last && b > (last.bEnd || 0) + 0.5 && sd != null)) {
           const tr = { id: mint + '_' + Math.round(now()), mint, sym, o: Math.round(now()), om: mc, adds: 0, b0: last ? last.bEnd || 0 : 0, pnl0: last ? pnl || 0 : 0, lastB: b, plan: pl.has, rr: pl.rr };
+          if (mc > 0 && b - tr.b0 > 0) { tr.cost = b - tr.b0; tr.tok = tr.cost / mc; }
           list.push(tr); changed = true; evt = ['ok', `Position opened at mcap $${fmt(mc)} · ${pl.has ? 'plan set' + (pl.rr != null ? ', R:R ' + pl.rr.toFixed(1) : '') : 'no plan'}`];
         }
       } else {
-        if (b > open.lastB + 0.5) { open.adds++; open.lastB = b; changed = true; evt = ['info', `Added to position (add #${open.adds}): bought now $${fmt(b)} in total`]; }
+        if (b > open.lastB + 0.5) {
+          const d = b - open.lastB, ab = NS.addBelow(NS.avgEntryMcap(open), parseMc(S.plan.stop), mc);
+          Object.assign(open, NS.entryAdd(open, d, mc));
+          open.adds++; open.lastB = b; changed = true; evt = ['info', `Added to position (add #${open.adds}): bought now $${fmt(b)} in total`];
+          if (ab) { // a buy under the average entry (or the plan stop): loud row, callout and one alert per event
+            const msg = ab.why === 'entry' ? `adding below entry: avg $${fmt(ab.ref)}, now $${fmt(ab.now)}` : `adding below your stop: stop $${fmt(ab.ref)}, now $${fmt(ab.now)}`;
+            S.addBelow = { t: now(), msg }; callout('bad', msg); NS.fire('addbelow_' + mint + '_' + open.adds, msg); evt = null;
+          }
+        }
         const closed = sd != null && sd > 0.5 && ((ss != null && bs && ss >= 0.95 * bs) || (bal != null && bal <= 0.05 * b));
         if (closed) {
           const inv = b - (open.b0 || 0), dpnl = pnl != null ? pnl - (open.pnl0 || 0) : null;

@@ -67,6 +67,24 @@
     const left = cool.until - t; return { left, mins: Math.ceil(left / 60) };
   }
 
+  // ---------- adding below entry ----------
+  // trade = a journal trade with cost (dollars put in) and tok (tokens, as dollars / mcap at each buy); older trades fall back to the open mcap
+  const avgEntryMcap = tr => tr && tr.cost > 0 && tr.tok > 0 ? tr.cost / tr.tok : tr && tr.om > 0 ? tr.om : null;
+  // the trade's cost and tokens after a buy of d dollars at mcap mc
+  function entryAdd(tr, d, mc) {
+    if (!(d > 0) || !(mc > 0)) return { cost: tr.cost, tok: tr.tok };
+    let cost = tr.cost, tok = tr.tok;
+    if (!(cost > 0 && tok > 0)) { const b = tr.lastB || 0; cost = b; tok = tr.om > 0 ? b / tr.om : 0; }
+    return { cost: cost + d, tok: tok + d / mc };
+  }
+  // buying while mcap is under the average entry, or under the plan stop (parsed number or null)
+  function addBelow(avg, stop, mc) {
+    if (!(mc > 0)) return null;
+    if (avg > 0 && mc < avg) return { why: 'entry', ref: avg, now: mc };
+    if (stop > 0 && mc < stop) return { why: 'stop', ref: stop, now: mc };
+    return null;
+  }
+
   // ---------- bundlers exiting ----------
   // hist = [{ t, r }] of bundler_rate (0 to 1) in seconds, oldest first. Keeps 30 minutes, at most 60 points; a point is added when the rate changes or 5 minutes pass.
   const BUND_WINDOW = 1800, BUND_DROP = 0.04, BUND_HEAVY = 0.3;
@@ -247,7 +265,7 @@
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, avgEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);
