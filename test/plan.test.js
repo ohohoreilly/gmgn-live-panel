@@ -106,3 +106,11 @@ test('setup light: green needs 3 of 3 and a chart R:R of at least 2', () => {
   assert.equal(NS.lightState(null, L(5)).k, 'grey');
   assert.equal(NS.lightState({ met: 2 }, L(3)).cap, 'conditions met: 2 of 3 · chart R:R 3.0');
 });
+
+test('coolLeft counts the cooling-off window down, rounding minutes up', () => {
+  const cool = { t0: 1000, until: 1000 + 20 * 60 };
+  assert.deepEqual(NS.coolLeft(cool, 1000), { left: 1200, mins: 20 });
+  assert.equal(NS.coolLeft(cool, 1000 + 19 * 60 + 1).mins, 1);
+  assert.equal(NS.coolLeft(cool, 1000 + 1200), null);
+  assert.equal(NS.coolLeft(null, 1000), null);
+});

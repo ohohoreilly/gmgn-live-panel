@@ -43,6 +43,7 @@
 #gmgnp .light.green{background:#3fb950;border-color:#238636;box-shadow:0 0 14px 4px #3fb95088}
 #gmgnp .lcap{padding:2px 8px 4px;font-size:10px;border-bottom:1px solid #1f2630}
 #gmgnp .cdw{display:none;align-items:center;gap:6px;padding:3px 8px;color:#d29922;border-bottom:1px solid #1f2630}
+#gmgnp .coolban{display:none;background:#5a4410;color:#ffd866;font-size:14px;font-weight:700;padding:6px 8px;text-align:center;border-bottom:1px solid #d29922}
 #gmgnp .ban{display:none;background:#5a1116;color:#fff;font-size:15px;font-weight:700;padding:7px 8px;text-align:center}
 #gmgnp.flash{animation:gflash .5s ease-in-out 4}
 @keyframes gflash{0%,100%{border-color:#2a313c;box-shadow:0 6px 24px #000a}50%{border-color:#ff2d2d;box-shadow:0 0 0 3px #ff2d2dcc,0 0 22px #ff2d2d}}

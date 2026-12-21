@@ -29,15 +29,16 @@
 
   // ---------- cooldown ring ----------
   function updateCool() {
-    const el = root && root.querySelector('.cdw'); if (!el) return;
-    const c = S.cool, t = now();
-    if (!c || t >= c.until) {
-      if (c && !c.done) { c.done = true; store.set('cool_' + S.mint, c); callout('info', 'Cooling-off window ended for this coin'); }
-      el.style.display = 'none'; return;
+    const el = root && root.querySelector('.cdw'), ban = root && root.querySelector('.coolban'); if (!el) return;
+    const c = S.cool, t = now(), cl = NS.coolLeft(c, t);
+    if (!cl) {
+      if (c && !c.done && t >= c.until) { c.done = true; store.set('cool_' + S.mint, c); callout('info', 'Cooling-off window ended for this coin'); }
+      el.style.display = 'none'; if (ban) ban.style.display = 'none'; return;
     }
-    const left = c.until - t, R = 10, C = 2 * Math.PI * R, mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+    const left = cl.left, R = 10, C = 2 * Math.PI * R, mm = Math.floor(left / 60), ss = Math.floor(left % 60), total = Math.max(1, c.until - (c.t0 || c.until - COOL));
     el.style.display = 'flex';
-    el.innerHTML = `<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="${R}" fill="none" stroke="#2a313c" stroke-width="3"/><circle cx="13" cy="13" r="${R}" fill="none" stroke="#d29922" stroke-width="3" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - left / COOL)).toFixed(1)}" transform="rotate(-90 13 13)"/></svg><span>cooling off <b>${mm}:${String(ss).padStart(2, '0')}</b></span>`;
+    el.innerHTML = `<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="${R}" fill="none" stroke="#2a313c" stroke-width="3"/><circle cx="13" cy="13" r="${R}" fill="none" stroke="#d29922" stroke-width="3" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - left / total)).toFixed(1)}" transform="rotate(-90 13 13)"/></svg><span>cooling off <b>${mm}:${String(ss).padStart(2, '0')}</b></span>`;
+    if (ban) { ban.style.display = 'block'; ban.textContent = `cooling off: ${cl.mins}m left`; }
   }
 
   // ---------- callouts list ----------
@@ -70,7 +71,7 @@
   function build() {
     if (root) return;
     root = document.createElement('div'); root.id = 'gmgnp';
-    root.innerHTML = '<div class="hd"><b>GMGN live</b><button data-a="min" title="collapse">▁</button></div><div class="ban"></div>' +
+    root.innerHTML = '<div class="hd"><b>GMGN live</b><button data-a="min" title="collapse">▁</button></div><div class="ban"></div><div class="coolban"></div>' +
       '<div class="top"><div class="gauge"><div class="gbar"><i class="gb idle"></i><i class="gs idle"></i></div><div class="gt dim">…</div><div class="gsub dim"></div></div><div class="light grey"></div></div><div class="lcap dim"></div><div class="cdw"></div><div class="bd"></div><div class="co"></div>';
     document.documentElement.appendChild(root);
     store.get('pos').then(p => { if (p) { pos = p; applyPos(); } if (p && p.min) root.classList.add('min'); });
@@ -202,7 +203,7 @@
     const rec = S.sellRec;
     if (!S.pos?.sold) o += '<br><span class="dim">last sell: no position data</span>';
     else if (rec === undefined) o += '<br><span class="dim">last sell: loading</span>';
-    else if (rec && rec.t) { const m = Math.round((t - rec.t) / 60); o += `<br>last sell: ${m}m ago${m < 20 ? ' · <span class="flag">cooling-off window (under 20m)</span>' : ''}`; }
+    else if (rec && rec.t) { const m = Math.round((t - rec.t) / 60); o += `<br>last sell: ${m}m ago${m < NS.settings.coolMin ? ` · <span class="flag">cooling-off window (under ${NS.settings.coolMin}m)</span>` : ''}`; }
     else if (rec && rec.sold === 0) o += '<br><span class="dim">last sell: none recorded (sold $0)</span>';
     else o += '<br><span class="dim">last sell time unknown (shows once a change in Sold is seen)</span>';
     const L = cur.chartLevels();

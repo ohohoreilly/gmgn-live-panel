@@ -60,6 +60,13 @@
     return r;
   }
 
+  // ---------- cooling-off ----------
+  // cool = { t0, until } in seconds; returns { left, mins } while the window is open (mins rounds up, so the last minute shows 1m), else null
+  function coolLeft(cool, t) {
+    if (!cool || !(cool.until > t)) return null;
+    const left = cool.until - t; return { left, mins: Math.ceil(left / 60) };
+  }
+
   // ---------- bundlers exiting ----------
   // hist = [{ t, r }] of bundler_rate (0 to 1) in seconds, oldest first. Keeps 30 minutes, at most 60 points; a point is added when the rate changes or 5 minutes pass.
   const BUND_WINDOW = 1800, BUND_DROP = 0.04, BUND_HEAVY = 0.3;
@@ -240,7 +247,7 @@
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);

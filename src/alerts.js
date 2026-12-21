@@ -4,11 +4,12 @@
   const NS = g.__gmgnPanelNS;
   const { S, notify, now, fmt, short, parseMc, store } = NS;
   const cur = NS.cur;
-  // ---------- cooldown ring (20 min after the position's Sold $ increases) ----------
+  // ---------- cooldown ring and banner (coolMin minutes, default 20, after the position's Sold $ increases) ----------
   const COOL = 1200;
   function startCool() {
-    S.cool = { t0: now(), until: now() + COOL }; store.set('cool_' + S.mint, S.cool);
-    callout('info', 'Cooling-off window started (20m) after Sold $ increased'); NS.updateCool();
+    const sec = NS.settings.coolMin * 60;
+    S.cool = { t0: now(), until: now() + sec }; store.set('cool_' + S.mint, S.cool);
+    callout('info', `Cooling-off window started (${NS.settings.coolMin}m) after Sold $ increased`); NS.updateCool();
   }
 
   // ---------- alerts ----------
