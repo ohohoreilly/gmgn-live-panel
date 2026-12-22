@@ -213,7 +213,7 @@
     const L = cur.chartLevels();
     if (L && !parseMc(S.plan.entry) && S.struct?.pb) {
       const n = L.now;
-      if (n) o += `<br><span class="dim">reference if bought now: stop ${n.s.label}, target ${n.g.label}</span> · entry $${fmt(n.e.v)}, stop $${fmt(n.s.v)}, target $${fmt(n.g.v)} · risk ${n.risk.toFixed(0)}% reward ${n.reward.toFixed(0)}% R:R <span class="${n.rr < 2 ? 'bad' : 'ok'}">${n.rr.toFixed(2)}</span>`;
+      if (n) o += `<br><span class="dim">reference if bought now: stop ${n.s.label}, target ${n.g.label}</span> · entry $${fmt(n.e.v)}, stop $${fmt(n.s.v)}, target $${fmt(n.g.v)} · risk ${n.risk.toFixed(0)}% reward ${n.reward.toFixed(0)}% R:R <span class="${n.rr < 2 ? 'bad' : 'ok'}">${n.rr.toFixed(2)}</span>${L.upside ? ` · <span class="dim">upside if it clears: ${L.upside.label} $${fmt(L.upside.v)} (+${((L.upside.v / n.e.v - 1) * 100).toFixed(0)}%)</span>` : ''}`;
       else o += `<br><span class="dim">reference if bought now: ${L.targets.length ? 'no stop below the price' : 'no chart target above the price'}</span>`;
     }
     o += '</div>';

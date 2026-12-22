@@ -232,7 +232,7 @@
     const ath = Math.max(stats?.history_highest_market_cap || 0, sc.maxHigh || 0);
     if (ath > entry * 1.1 && ath <= entry * 2.5 && !L.targets.some(x => Math.abs(x.v / ath - 1) < 0.02)) L.targets.push({ label: stats?.history_highest_market_cap ? 'ATH' : 'high (200m)', v: ath });
     if (pb && pb.rHigh > entry * 1.02 && !L.targets.some(x => Math.abs(x.v / pb.rHigh - 1) < 0.02)) L.targets.push({ label: 'range high', v: pb.rHigh });
-    L.stops = L.stops.filter(x => x.v < entry).slice(0, 3); L.targets = L.targets.slice(0, 3);
+    L.stops = L.stops.filter(x => x.v < entry).slice(0, 3); L.targets = L.targets.filter(x => x.v > entry).sort((a, b) => a.v - b.v).slice(0, 3);
     L.entry = entry;
     // best combo across chart levels (only when the entry input is empty)
     // L.best may use an entry below the price (a pullback that may never come); L.now buys at the current price
@@ -242,7 +242,12 @@
       if (r.reward > 0 && r.risk > 0 && (!b || r.rr > b.rr)) b = { e, s, g, ...r };
     }))); return b; };
     L.best = pick(L.entries);
-    L.now = pick([{ k: 'now', label: parseMc(plan.entry) ? 'typed entry' : 'now', v: entry }]);
+    // L.now aims at the nearest level above the price: a coin that just fell from its ATH rarely goes straight back,
+    // so the farther targets are shown as upside, not used for the R:R
+    const nowE = [{ k: 'now', label: parseMc(plan.entry) ? 'typed entry' : 'now', v: entry }];
+    const near1 = L.targets[0];
+    L.now = near1 ? (() => { const keep = L.targets; L.targets = [near1]; const r = pick(nowE); L.targets = keep; return r; })() : null;
+    L.upside = L.targets.length > 1 ? L.targets[L.targets.length - 1] : null;
     return L;
   }
 

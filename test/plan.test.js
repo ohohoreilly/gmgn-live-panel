@@ -86,6 +86,16 @@ test('chartLevels offers the post-break range high as a target', () => {
   assert.ok(L.targets.some(x => x.label === 'range high' && x.v === 90));
 });
 
+test('the reference R:R aims at the nearest target; the farthest is shown as upside', () => {
+  const s = postBreakStruct(); s.pb = { ...s.pb, rHigh: 90 };
+  const L = NS.chartLevels(s, 83, {}, { history_highest_market_cap: 150 });
+  assert.deepEqual(L.targets.map(x => x.v), [...L.targets.map(x => x.v)].sort((a, b) => a - b));
+  assert.equal(L.now.g.v, 90);
+  assert.equal(L.now.g.label, 'range high');
+  assert.equal(L.upside.v, L.targets[L.targets.length - 1].v);
+  assert.ok(L.upside.v > 90);
+});
+
 test('chartLevels uses the typed entry to filter stops and targets', () => {
   const s = postBreakStruct(), L = NS.chartLevels(s, 83, { entry: '60' }, {});
   assert.equal(L.entry, 60);
