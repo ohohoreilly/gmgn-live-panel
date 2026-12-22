@@ -98,6 +98,12 @@
   function fillEntryMcap(costUsd, tokens, supply) {
     return costUsd > 0 && tokens > 0 && supply > 0 ? costUsd / tokens * supply : null;
   }
+  // a position is closed once something was sold and the balance is gone: GMGN shows no balance, the balance is
+  // under 5% of what was bought, or more SOL came out than went in (a full exit at a profit)
+  function positionClosed({ sd, ss, bs, bal, b, empty }) {
+    if (!(sd > 0.5)) return false;
+    return !!empty || (bal != null && b > 0 && bal <= 0.05 * b) || (ss != null && bs > 0 && ss >= 0.95 * bs);
+  }
   // buying while mcap is under the average entry, or under the plan stop (parsed number or null)
   function addBelow(avg, stop, mc) {
     if (!(mc > 0)) return null;
@@ -316,7 +322,7 @@
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, dayPnl, lossState, avgEntryMcap, fillEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, effPlan, parseOrderRows, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, dayPnl, lossState, avgEntryMcap, fillEntryMcap, positionClosed, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, effPlan, parseOrderRows, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -115,9 +115,11 @@
     }
     if (!found) { S.pos = raw ? { raw } : null; if (!raw) trackJournal(); return; }
     const m = found.m, bal = txt.slice(Math.max(0, found.i - 70), found.i).match(/Bal\s*\$?([\d.,]+[KMkm]?)\s*\(\s*([\d.,]+[KMBkmb]?)\s*\)/);
+    // after a full sell GMGN shows "Bal Sell All" (or $0) where the balance was
+    const balEmpty = !bal && /Bal\s*(?:Sell All|\$?0(?:\.0+)?\s*\()/.test(txt.slice(Math.max(0, found.i - 70), found.i));
     const sup = txt.match(/Total supply\s*([\d.,]+[KMBkmb]?)/);
     if (sup) S.supply = parseMc(sup[1]);
-    S.pos = { bought: m[1], boughtSol: m[2], sold: m[3], soldSol: m[4], pnl: m[5], pnlPct: m[6], bal: bal ? bal[1] : null, balTok: bal ? bal[2] : null };
+    S.pos = { bought: m[1], boughtSol: m[2], sold: m[3], soldSol: m[4], pnl: m[5], pnlPct: m[6], bal: bal ? bal[1] : null, balTok: bal ? bal[2] : null, balEmpty };
     trackSell(); trackJournal();
   }
   // remember when the position's "Sold $" last increased (per mint, chrome.storage.local); an increase also starts the 20 min cooling-off ring
@@ -183,7 +185,7 @@
             S.addBelow = { t: now(), msg }; callout('bad', msg); NS.fire('addbelow_' + mint + '_' + open.adds, msg); evt = null;
           }
         }
-        const closed = sd != null && sd > 0.5 && ((ss != null && bs && ss >= 0.95 * bs) || (bal != null && bal <= 0.05 * b));
+        const closed = NS.positionClosed({ sd, ss, bs, bal, b, empty: !!p.balEmpty });
         if (closed) {
           const inv = b - (open.b0 || 0), dpnl = pnl != null ? pnl - (open.pnl0 || 0) : null;
           Object.assign(open, { x: Math.round(now()), xm: mc, bEnd: b, pnlUsd: dpnl, pnlPct: dpnl != null && inv > 0 ? +(dpnl / inv * 100).toFixed(1) : null }); changed = true;

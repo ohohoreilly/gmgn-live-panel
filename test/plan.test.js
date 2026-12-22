@@ -210,3 +210,15 @@ test('entry from the fill: dollars spent over tokens held, times total supply', 
   // a trade whose cost and tokens come from the fill reports that entry
   near(NS.avgEntryMcap({ om: 250000, cost: 41, tok: 41 / fe }), fe);
 });
+
+test('a position closed at a loss is still closed once the balance is gone', () => {
+  // CLANKER: $58 in, sold $19 (0.32 SOL of 0.96), GMGN shows "Bal Sell All"
+  assert.equal(NS.positionClosed({ sd: 19, ss: 0.32, bs: 0.96, bal: null, b: 58, empty: true }), true);
+  assert.equal(NS.positionClosed({ sd: 19, ss: 0.32, bs: 0.96, bal: 1, b: 58, empty: false }), true);
+  // part sold at a loss, most still held: open
+  assert.equal(NS.positionClosed({ sd: 10, ss: 0.17, bs: 0.96, bal: 25, b: 58, empty: false }), false);
+  // full exit at a profit
+  assert.equal(NS.positionClosed({ sd: 70, ss: 1.1, bs: 1.0, bal: null, b: 58, empty: false }), true);
+  // nothing sold yet
+  assert.equal(NS.positionClosed({ sd: 0, ss: 0, bs: 1, bal: null, b: 58, empty: true }), false);
+});
