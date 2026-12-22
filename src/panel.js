@@ -212,9 +212,9 @@
     else o += '<br><span class="dim">last sell time unknown (shows once a change in Sold is seen)</span>';
     const L = cur.chartLevels();
     if (L && !parseMc(S.plan.entry) && S.struct?.pb) {
-      const pb = S.struct.pb, tg = S.struct.brk;
-      if (tg && tg > S.mcap) { const r = rrOf(S.mcap, pb.rLow * 0.97, tg); o += `<br><span class="dim">reference: stop under range low, target last breakout</span> · entry now $${fmt(S.mcap)}, stop $${fmt(pb.rLow * 0.97)}, target $${fmt(tg)} · risk ${r.risk.toFixed(0)}% reward ${r.reward.toFixed(0)}% R:R <span class="${r.rr < 2 || isNaN(r.rr) ? 'bad' : 'ok'}">${isNaN(r.rr) ? 'n/a' : r.rr.toFixed(2)}</span>`; }
-      else o += `<br><span class="dim">reference: stop under range low, target last breakout: ${tg ? 'price is above the last breakout $' + fmt(tg) : 'no breakout level in window'}</span>`;
+      const n = L.now;
+      if (n) o += `<br><span class="dim">reference if bought now: stop ${n.s.label}, target ${n.g.label}</span> · entry $${fmt(n.e.v)}, stop $${fmt(n.s.v)}, target $${fmt(n.g.v)} · risk ${n.risk.toFixed(0)}% reward ${n.reward.toFixed(0)}% R:R <span class="${n.rr < 2 ? 'bad' : 'ok'}">${n.rr.toFixed(2)}</span>`;
+      else o += `<br><span class="dim">reference if bought now: ${L.targets.length ? 'no stop below the price' : 'no chart target above the price'}</span>`;
     }
     o += '</div>';
     // 6 plan

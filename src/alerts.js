@@ -78,7 +78,7 @@
         });
         if (ck.volOk && !sn.volOk) callout('ok', 'Volume falling: last 3 bars < 50% of peak');
       }
-      if (!thin && sn.light && sn.light !== L.k) callout(L.k === 'green' ? 'ok' : 'info', `Setup light ${sn.light} → ${L.k} (${L.met} of 3, chart R:R ${L.rr != null ? L.rr.toFixed(1) : 'n/a'})`);
+      if (!thin && sn.light && sn.light !== L.k) callout(L.k === 'green' ? 'ok' : 'info', `Setup light ${sn.light} → ${L.k} (${L.met} of 3, R:R now ${L.rr != null ? L.rr.toFixed(1) : 'n/a'})`);
     }
     Object.assign(sn, { init: true, state: sc && sc.state, brk: sc && sc.brk, above: sc && sc.above, rLow: sc && sc.pb ? Math.round(sc.pb.rLow) : null, hlN: sc && sc.pb ? sc.pb.hl.length : 0, ck: ck ? { c1: ck.c1, c2: ck.c2, c3: ck.c3 } : null, volOk: ck ? ck.volOk : false, light: L.k });
   }

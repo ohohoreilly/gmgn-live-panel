@@ -231,22 +231,26 @@
     if (sc.swingUp && sc.swingUp > entry && !L.targets.some(x => Math.abs(x.v / sc.swingUp - 1) < 0.02)) L.targets.push({ label: 'prior swing high', v: sc.swingUp });
     const ath = Math.max(stats?.history_highest_market_cap || 0, sc.maxHigh || 0);
     if (ath > entry * 1.1 && ath <= entry * 2.5 && !L.targets.some(x => Math.abs(x.v / ath - 1) < 0.02)) L.targets.push({ label: stats?.history_highest_market_cap ? 'ATH' : 'high (200m)', v: ath });
+    if (pb && pb.rHigh > entry * 1.02 && !L.targets.some(x => Math.abs(x.v / pb.rHigh - 1) < 0.02)) L.targets.push({ label: 'range high', v: pb.rHigh });
     L.stops = L.stops.filter(x => x.v < entry).slice(0, 3); L.targets = L.targets.slice(0, 3);
     L.entry = entry;
     // best combo across chart levels (only when the entry input is empty)
-    let best = null;
-    L.entries.forEach(e => L.stops.forEach(s => L.targets.forEach(g => {
+    // L.best may use an entry below the price (a pullback that may never come); L.now buys at the current price
+    // (or the typed entry), which is the R:R the setup light and the reference line use.
+    const pick = es => { let b = null; es.forEach(e => L.stops.forEach(s => L.targets.forEach(g => {
       if (!(s.v < e.v && g.v > e.v)) return; const r = rrOf(e.v, s.v, g.v);
-      if (r.reward > 0 && r.risk > 0 && (!best || r.rr > best.rr)) best = { e, s, g, ...r };
-    })));
-    L.best = best; return L;
+      if (r.reward > 0 && r.risk > 0 && (!b || r.rr > b.rr)) b = { e, s, g, ...r };
+    }))); return b; };
+    L.best = pick(L.entries);
+    L.now = pick([{ k: 'now', label: parseMc(plan.entry) ? 'typed entry' : 'now', v: entry }]);
+    return L;
   }
 
   // setup light: grey 0-1 of 3 conditions, amber 2, green when all 3 and the best chart-level R:R is at least 2
   function lightState(ck, L) {
-    const rr = L && L.best ? L.best.rr : null, met = ck ? ck.met : 0;
+    const rr = L && L.now ? L.now.rr : null, met = ck ? ck.met : 0;
     const k = met === 3 && rr != null && rr >= 2 ? 'green' : met >= 2 ? 'amber' : 'grey';
-    return { k, met, rr, has: !!ck, cap: `conditions met: ${ck ? met + ' of 3' : 'n/a'} · chart R:R ${rr != null ? rr.toFixed(1) : 'n/a'}` };
+    return { k, met, rr, has: !!ck, cap: `conditions met: ${ck ? met + ' of 3' : 'n/a'} · R:R now ${rr != null ? rr.toFixed(1) : 'n/a'}` };
   }
 
   // ---------- re-entry checklist ----------

@@ -73,6 +73,17 @@ test('chartLevels: entries, stops, targets and the best R:R off the chart', () =
   assert.equal(L.best.s.label, 'under range low');
   assert.equal(L.best.g.label, 'high (200m)');
   near(L.best.rr, NS.rrOf(L.best.e.v, L.best.s.v, L.best.g.v).rr);
+  // L.now buys at the current price: the R:R the light and reference line use, never a pullback entry
+  assert.equal(L.now.e.v, 83);
+  assert.equal(L.now.s.label, 'under last higher low');
+  near(L.now.rr, NS.rrOf(83, 65 * 0.97, 100).rr);
+  assert.ok(L.now.rr < L.best.rr);
+});
+
+test('chartLevels offers the post-break range high as a target', () => {
+  const s = postBreakStruct(); s.pb = { ...s.pb, rHigh: 90 };
+  const L = NS.chartLevels(s, 83, {}, {});
+  assert.ok(L.targets.some(x => x.label === 'range high' && x.v === 90));
 });
 
 test('chartLevels uses the typed entry to filter stops and targets', () => {
@@ -84,7 +95,7 @@ test('chartLevels uses the typed entry to filter stops and targets', () => {
 
 test('chartLevels offers the ATH only when it is 10% to 150% above entry', () => {
   const s = postBreakStruct();
-  const labels = (px, stats) => NS.chartLevels(s, px, {}, stats).targets.map(x => x.label);
+  const labels = (px, stats) => NS.chartLevels(s, px, {}, stats).targets.map(x => x.label).filter(x => x !== 'range high'); // range high has its own test
   assert.deepEqual(labels(83, { history_highest_market_cap: 100 }), ['ATH']);
   assert.deepEqual(labels(83, {}), ['high (200m)']); // no ATH from GMGN: the highest candle in the window
   assert.deepEqual(labels(83, { history_highest_market_cap: 500 }), []); // more than 2.5x entry is not offered
@@ -96,15 +107,15 @@ test('chartLevels is null without structure or price', () => {
   assert.equal(NS.chartLevels(postBreakStruct(), null, {}, {}), null);
 });
 
-test('setup light: green needs 3 of 3 and a chart R:R of at least 2', () => {
-  const L = rr => ({ best: rr == null ? null : { rr } });
+test('setup light: green needs 3 of 3 and an R:R now of at least 2', () => {
+  const L = rr => ({ now: rr == null ? null : { rr } });
   assert.equal(NS.lightState({ met: 3 }, L(2)).k, 'green');
   assert.equal(NS.lightState({ met: 3 }, L(1.9)).k, 'amber');
   assert.equal(NS.lightState({ met: 3 }, L(null)).k, 'amber');
   assert.equal(NS.lightState({ met: 2 }, L(5)).k, 'amber');
   assert.equal(NS.lightState({ met: 1 }, L(5)).k, 'grey');
   assert.equal(NS.lightState(null, L(5)).k, 'grey');
-  assert.equal(NS.lightState({ met: 2 }, L(3)).cap, 'conditions met: 2 of 3 · chart R:R 3.0');
+  assert.equal(NS.lightState({ met: 2 }, L(3)).cap, 'conditions met: 2 of 3 · R:R now 3.0');
 });
 
 test('coolLeft counts the cooling-off window down, rounding minutes up', () => {
