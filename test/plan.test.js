@@ -96,6 +96,13 @@ test('the reference R:R aims at the nearest target; the farthest is shown as ups
   assert.ok(L.upside.v > 90);
 });
 
+test('a level under 5% above the price is resistance, not the reference target', () => {
+  const s = postBreakStruct(); s.pb = { ...s.pb, rHigh: 100 }; s.brk = 84;
+  const L = NS.chartLevels(s, 83, {}, {});
+  assert.equal(L.wall.v, 84);
+  assert.ok(L.now && L.now.g.v >= 83 * 1.05);
+});
+
 test('chartLevels uses the typed entry to filter stops and targets', () => {
   const s = postBreakStruct(), L = NS.chartLevels(s, 83, { entry: '60' }, {});
   assert.equal(L.entry, 60);

@@ -245,9 +245,11 @@
     // L.now aims at the nearest level above the price: a coin that just fell from its ATH rarely goes straight back,
     // so the farther targets are shown as upside, not used for the R:R
     const nowE = [{ k: 'now', label: parseMc(plan.entry) ? 'typed entry' : 'now', v: entry }];
-    const near1 = L.targets[0];
+    // a level under 5% away is resistance, not a target: after the 2.4% tax it pays nothing
+    const near1 = L.targets.find(g => g.v >= entry * 1.05);
+    L.wall = L.targets.find(g => g.v < entry * 1.05) || null;
     L.now = near1 ? (() => { const keep = L.targets; L.targets = [near1]; const r = pick(nowE); L.targets = keep; return r; })() : null;
-    L.upside = L.targets.length > 1 ? L.targets[L.targets.length - 1] : null;
+    L.upside = near1 && L.targets[L.targets.length - 1] !== near1 ? L.targets[L.targets.length - 1] : null;
     return L;
   }
 
