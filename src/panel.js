@@ -14,13 +14,14 @@
   function reset() {
     Object.assign(S, { t0: Date.now(), mint: mintFromPath(), candleTpl: null, candles: [], mcap: null, struct: null, holders: [], prevSell: {}, sellAt: {}, alerts: [], hcheck: null, stats: null, tstat: null, pos: null, plan: {}, errN: 0, backoff: 0, lastHolders: 0, lastStats: 0, side: {}, lastStruct: null, err: '', firstHolders: true,
       track: { e0: null, w: {} }, trackP: Promise.resolve(), soldHist: [], sellRec: undefined, bund: { first: null, hist: [] }, bundExitSeen: false, addBelow: null,
-      tradesTpl: null, gauge: null, gaugeErr: '', prevPct: {}, whaleQ: [], co: [], coSeen: 0, cool: null, snap: {}, stab: {} });
+      tradesTpl: null, gauge: null, gaugeErr: '', prevPct: {}, whaleQ: [], co: [], coSeen: 0, cool: null, snap: {}, stab: {}, orders: null, openEntry: null });
     const mint = S.mint;
     if (mint) {
       store.get('co_' + mint).then(v => { if (S.mint === mint) { S.co = S.co.concat(v || []).sort((a, b) => b.t - a.t).slice(0, 50); renderCo(); } });
       store.get('coseen_' + mint).then(v => { if (S.mint === mint) { S.coSeen = v || 0; renderCo(); } });
       store.get('cool_' + mint).then(v => { if (S.mint === mint && v) { S.cool = v; updateCool(); } });
       store.get('plan_' + mint).then(p => { if (S.mint === mint) { S.plan = p || {}; render(true); } });
+      store.get('orders_' + mint).then(o => { if (S.mint === mint && o && !S.orders) { S.orders = o; render(true); } });
       S.trackP = store.get('early_' + mint).then(v => { if (S.mint === mint && v && v.w) S.track = v; });
       store.get('bund_' + mint).then(v => { if (S.mint === mint && v && Array.isArray(v.hist)) S.bund = { first: S.bund.first || v.first || null, hist: v.hist.concat(S.bund.hist).sort((a, b) => a.t - b.t).slice(-60) }; });
       store.get('sell_' + mint).then(v => { if (S.mint === mint) S.sellRec = v || null; });
@@ -107,10 +108,11 @@
     ['left', 'top', 'right', 'bottom'].forEach(k => root.style[k] = pos[k] != null ? pos[k] + 'px' : 'auto');
   }
   function renderPlanOut() { // result line plus a purely visual gate: dimmed "No plan" strip, or a green "Plan set" strip
-    const el = root.querySelector('.planout'); if (!el) return; const p = cur.planCalc(), stop = parseMc(S.plan.stop);
+    const el = root.querySelector('.planout'); if (!el) return; const p = cur.planCalc(), ep = cur.plan(), stop = parseMc(ep.stop);
     const res = p ? `risk ${p.risk.toFixed(1)}% reward ${p.reward.toFixed(1)}% R:R <span class="${p.rr < 2 || isNaN(p.rr) ? 'bad' : 'ok'}">${isNaN(p.rr) ? 'n/a' : p.rr.toFixed(2)}</span>${p.now ? ' <span class="dim">(entry = now)</span>' : ''} <span class="dim">incl 2.4% tax</span>` : '<span class="dim">enter stop and target (e.g. 87k, 1.2m)</span>';
-    if (stop && p && p.rr >= 2) el.innerHTML = `<div class="planset">Plan set: risk ${p.risk.toFixed(0)}%, reward ${p.reward.toFixed(0)}%, R:R ${p.rr.toFixed(1)}</div>`;
-    else el.innerHTML = `<div class="plres">${res}</div><div class="gate">No plan${stop && p && p.rr < 2 ? ` · R:R ${isNaN(p.rr) ? 'n/a' : p.rr.toFixed(1)} is under 2` : ''}</div>`;
+    const src = ep.fromOrders ? `<div class="dim">from your open GMGN orders: ${ep.stop ? 'stop $' + fmt(parseMc(ep.stop)) : 'no stop order'}, ${ep.target ? 'target $' + fmt(parseMc(ep.target)) : 'no target order'}${!S.plan.entry && ep.entry ? ', entry = your average $' + fmt(parseMc(ep.entry)) : ''} (typed boxes win)</div>` : '';
+    if (stop && p && p.rr >= 2) el.innerHTML = `<div class="planset">Plan set: risk ${p.risk.toFixed(0)}%, reward ${p.reward.toFixed(0)}%, R:R ${p.rr.toFixed(1)}</div>${src}`;
+    else el.innerHTML = `${src}<div class="plres">${res}</div><div class="gate">No plan${stop && p && p.rr < 2 ? ` · R:R ${isNaN(p.rr) ? 'n/a' : p.rr.toFixed(1)} is under 2` : ''}</div>`;
   }
   const TICK = { ok: '<span class="ok">✓</span>', part: '<span class="flag">partial</span>', no: '<span class="bad">✗</span>' };
   function render(force) {
@@ -219,7 +221,7 @@
     o += '</div>';
     // 6 plan
     const chip = (k, x, extra) => `<button class="chip" data-chip="${k}" data-v="${Math.round(x.v)}" title="fills the ${k} input; nothing is placed">${esc(x.label)} $${fmt(x.v)}${extra ? ' ' + extra : ''}</button>`;
-    o += `<div class="sec"><h4>Plan</h4><div class="plan"><div><label>entry mcap</label><input data-k="entry" value="${esc(S.plan.entry || '')}" placeholder="now"></div><div><label>stop mcap</label><input data-k="stop" value="${esc(S.plan.stop || '')}"></div><div><label>target mcap</label><input data-k="target" value="${esc(S.plan.target || '')}"></div></div><div class="planout"></div>`;
+    o += `<div class="sec"><h4>Plan</h4><div class="plan"><div><label>entry mcap</label><input data-k="entry" value="${esc(S.plan.entry || '')}" placeholder="now"></div><div><label>stop mcap</label><input data-k="stop" value="${esc(S.plan.stop || '')}" placeholder="${S.orders && S.orders.stop ? fmt(S.orders.stop) + ' (order)' : ''}"></div><div><label>target mcap</label><input data-k="target" value="${esc(S.plan.target || '')}" placeholder="${S.orders && S.orders.target ? fmt(S.orders.target) + ' (order)' : ''}"></div></div><div class="planout"></div>`;
     if (L) {
       const en = L.entry;
       o += `<div class="lv"><h4>levels from the chart</h4>click a level to fill the input<div class="chips"><span class="dim">entry</span> ${L.entries.map(x => chip('entry', x, x.note || '')).join('')}</div>` +
@@ -244,6 +246,7 @@
         if (Date.now() - S.lastHolders > 20000) await pollHolders();
         if (Date.now() - S.lastStats > 60000) await pollStats();
         parseText();
+        NS.readOrders();
         if (S.mint !== mint) return; // navigated during fetch
         detect();
         S.errN = 0; S.backoff = 0;

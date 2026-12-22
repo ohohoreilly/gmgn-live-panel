@@ -213,6 +213,24 @@
   const TAX = 2.4;
   const rrOf = (entry, stop, tgt) => { const risk = (entry - stop) / entry * 100 + TAX, reward = (tgt - entry) / entry * 100 - TAX; return { risk, reward, rr: risk > 0 ? reward / risk : NaN }; };
   // plan = { entry, stop, target } as typed text ("87k"); mcap = current market cap
+  // the plan the panel works from: what was typed in the boxes, else this coin's open GMGN sell orders
+  // (Sell Below = stop, Sell Above = target) with the open position's average entry
+  function effPlan(plan, orders, entry) {
+    const o = orders || {}, p = plan || {};
+    const stop = p.stop || (o.stop ? String(o.stop) : ''), target = p.target || (o.target ? String(o.target) : '');
+    return { entry: p.entry || (entry && (stop || target) ? String(Math.round(entry)) : ''), stop, target, fromOrders: (!p.stop && !!o.stop) || (!p.target && !!o.target) };
+  }
+  // rows of GMGN's Orders table as cell texts: wallet, type, token, amount, trigger, filled, expiry, created, mode, status, action
+  function parseOrderRows(rows, sym) {
+    let stop = null, target = null;
+    for (const c of rows) {
+      if (c.length < 10 || (sym && c[2] !== sym) || !/^active$/i.test(c[c.length - 2])) continue;
+      const trig = parseMc(c[4]); if (!trig) continue;
+      if (/sell below/i.test(c[1])) stop = stop == null ? trig : Math.max(stop, trig); // the highest stop fires first
+      else if (/sell above/i.test(c[1])) target = target == null ? trig : Math.min(target, trig); // the lowest target fires first
+    }
+    return { stop, target };
+  }
   function planCalc(plan, mcap) {
     const entry = parseMc(plan.entry) || mcap, stop = parseMc(plan.stop), tgt = parseMc(plan.target);
     if (!entry || !stop || !tgt) return null;
@@ -286,14 +304,15 @@
   // the same functions bound to the live panel state, for the files that run against it
   const S = NS.S;
   const cur = {
-    planCalc: () => planCalc(S.plan, S.mcap),
+    plan: () => effPlan(S.plan, S.orders, S.openEntry),
+    planCalc: () => planCalc(cur.plan(), S.mcap),
     chartLevels: () => chartLevels(S.struct, S.mcap, S.plan, S.stats),
     checklistRaw: () => checklistRaw(S.struct, S.soldHist),
     checklist: () => checklist(checklistRaw(S.struct, S.soldHist), S.stab),
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, dayPnl, lossState, avgEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, dayPnl, lossState, avgEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, effPlan, parseOrderRows, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);

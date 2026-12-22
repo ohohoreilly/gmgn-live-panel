@@ -178,3 +178,25 @@ test('lossState: ok under 75% of the limit, warn from 75%, hit at 100%, off with
   assert.equal(NS.lossState(-500, 500).level, 'hit');
   assert.equal(NS.lossState(200, 500).pct, 0);
 });
+
+test('open GMGN orders fill the plan when the boxes are empty; typed boxes win', () => {
+  const rows = [
+    ['Wallet1', 'Sell Above', 'SWEENY', '93.78KSWEENY', '$1.01M', '--', 'Exp 719h 54m', '6m ago', 'Standard', 'Active', 'Close'],
+    ['Wallet1', 'Sell Below', 'SWEENY', '93.78KSWEENY', '$514.99K', '--', 'Exp 719h 53m', '7m ago', 'Standard', 'Active', 'Close'],
+    ['Wallet1', 'Sell Below', 'OTHER', '1KOTHER', '$9K', '--', 'Exp 1h', '1m ago', 'Standard', 'Active', 'Close'],
+    ['Wallet1', 'Sell Below', 'SWEENY', '93.78KSWEENY', '$600K', '$600K', '--', '1h ago', 'Standard', 'Filled', '--']
+  ];
+  const o = NS.parseOrderRows(rows, 'SWEENY');
+  assert.equal(o.stop, 514990);
+  assert.equal(o.target, 1010000);
+  const ep = NS.effPlan({}, o, 609000);
+  assert.equal(ep.fromOrders, true);
+  assert.equal(NS.parseMc(ep.entry), 609000);
+  const p = NS.planCalc(ep, 700000);
+  assert.ok(p && Math.abs(p.rr - 3.56) < 0.01, 'R:R from the average entry, not the current price');
+  const typed = NS.effPlan({ stop: '550k', target: '1.2m' }, o, 609000);
+  assert.equal(typed.stop, '550k');
+  assert.equal(typed.target, '1.2m');
+  assert.equal(typed.fromOrders, false);
+  assert.deepEqual(NS.effPlan({}, null, 609000), { entry: '', stop: '', target: '', fromOrders: false });
+});

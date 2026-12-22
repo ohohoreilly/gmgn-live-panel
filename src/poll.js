@@ -127,9 +127,23 @@
     else if (cur < S.sellRec.sold - 0.5) { S.sellRec.sold = cur; store.set('sell_' + S.mint, S.sellRec); }
   }
 
+  // ---------- open GMGN orders for this coin, read from the page's Orders table (needs that tab opened once; kept per coin) ----------
+  function readOrders() {
+    const sym = S.stats?.symbol, mint = S.mint; if (!sym || !mint) return;
+    const lab = [...document.querySelectorAll('div,span')].find(e => e.childElementCount <= 2 && /^Orders\s*\d*$/.test(e.textContent.trim()) && !e.closest('#gmgnp'));
+    const n = lab ? +(lab.textContent.match(/\d+/) || [0])[0] : null;
+    const rows = [...document.querySelectorAll('tr')].filter(r => !r.closest('#gmgnp') && /Sell (Below|Above)/.test(r.textContent)).map(r => [...r.children].map(c => c.innerText.replace(/\s+/g, ' ').trim()));
+    let o = null;
+    if (rows.length) o = { ...NS.parseOrderRows(rows, sym), seen: Math.round(now()) };
+    else if (n === 0) o = { stop: null, target: null, seen: Math.round(now()) }; // no open orders anywhere
+    if (!o) return;
+    const prev = S.orders || {};
+    if (prev.stop !== o.stop || prev.target !== o.target) { S.orders = o; store.set('orders_' + mint, o); }
+  }
+
   // ---------- trade journal (position open / adds / close, from the position line; per trade, chrome.storage.local) ----------
   function planInfo() {
-    const stop = parseMc(S.plan.stop), tgt = parseMc(S.plan.target), p = cur.planCalc();
+    const ep = cur.plan(), stop = parseMc(ep.stop), tgt = parseMc(ep.target), p = cur.planCalc();
     return { has: !!(stop && tgt), rr: p && !isNaN(p.rr) ? +p.rr.toFixed(2) : null };
   }
   function trackJournal() {
@@ -152,7 +166,7 @@
         }
       } else {
         if (b > open.lastB + 0.5) {
-          const d = b - open.lastB, ab = NS.addBelow(NS.avgEntryMcap(open), parseMc(S.plan.stop), mc);
+          const d = b - open.lastB, ab = NS.addBelow(NS.avgEntryMcap(open), parseMc(cur.plan().stop), mc);
           Object.assign(open, NS.entryAdd(open, d, mc));
           open.adds++; open.lastB = b; changed = true; evt = ['info', `Added to position (add #${open.adds}): bought now $${fmt(b)} in total`];
           if (ab) { // a buy under the average entry (or the plan stop): loud row, callout and one alert per event
@@ -167,6 +181,11 @@
           evt = ['info', `Position closed: PnL ${dpnl == null ? '?' : (dpnl < 0 ? '-' : '+') + '$' + fmt(Math.abs(dpnl))}${open.pnlPct != null ? ' (' + (open.pnlPct > 0 ? '+' : '') + open.pnlPct + '%)' : ''} · exit mcap $${fmt(mc)}`];
         }
       }
+      if (open && open.x == null) {
+        S.openEntry = NS.avgEntryMcap(open);
+        const pi = planInfo(); // a stop and target set after the fill count; that is the rule
+        if (!open.plan && pi.has) { open.plan = true; open.rr = pi.rr; open.planLate = true; changed = true; evt = evt || ['ok', `Plan set for the open position${pi.rr != null ? ', R:R ' + pi.rr.toFixed(1) : ''}`]; }
+      } else if (S.mint === mint) S.openEntry = null;
       if (list.length > 400) list = list.slice(-400);
       S.journal = list; if (changed) { store.set('journal', list); if (evt) callout(evt[0], evt[1]); NS.renderBd(); }
     }).catch(() => { });
@@ -211,6 +230,6 @@
     NS.updateTop();
   }
 
-  Object.assign(NS, { pollCandles, pollHolders, pollStats, pollTrades, applyTrades, parseText, trackSell, trackJournal, trackEarly, trackBundler, addAlert, todayTrades, journalCsv, planInfo });
+  Object.assign(NS, { pollCandles, pollHolders, pollStats, pollTrades, applyTrades, parseText, trackSell, trackJournal, trackEarly, trackBundler, addAlert, todayTrades, journalCsv, planInfo, readOrders });
 
 })(typeof window !== 'undefined' ? window : globalThis);

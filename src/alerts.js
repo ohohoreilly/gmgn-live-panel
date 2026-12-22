@@ -84,7 +84,7 @@
   }
   function fire(key, msg) { if (S.side[key]) return; S.side[key] = 1; beep(); notify('GMGN ' + (S.stats?.symbol || short(S.mint)), msg); S.lastFired = msg; }
   function checkAlerts() {
-    const px = S.mcap, stop = parseMc(S.plan.stop), tgt = parseMc(S.plan.target);
+    const ep = cur.plan(), px = S.mcap, stop = parseMc(ep.stop), tgt = parseMc(ep.target);
     if (stop) { if (px <= stop) { if (!S.side.stop) callout('bad', `Crossed your stop $${fmt(stop)}`); fire('stop', `mcap $${fmt(px)} at/below stop $${fmt(stop)}`); } else S.side.stop = 0; }
     if (tgt) { if (px >= tgt) { if (!S.side.tgt) callout('ok', `Crossed your target $${fmt(tgt)}`); fire('tgt', `mcap $${fmt(px)} at/above target $${fmt(tgt)}`); } else S.side.tgt = 0; }
     if (S.struct) {
