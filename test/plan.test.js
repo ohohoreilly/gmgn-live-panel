@@ -200,3 +200,13 @@ test('open GMGN orders fill the plan when the boxes are empty; typed boxes win',
   assert.equal(typed.fromOrders, false);
   assert.deepEqual(NS.effPlan({}, null, 609000), { entry: '', stop: '', target: '', fromOrders: false });
 });
+
+test('entry from the fill: dollars spent over tokens held, times total supply', () => {
+  // 0.7 SOL = $41 for 213.16K tokens of a 995.5M supply: about $191K, not the $250K a stale polled mcap gave
+  const fe = NS.fillEntryMcap(41, 213160, 995.5e6);
+  assert.ok(Math.abs(fe - 191486) < 50, String(fe));
+  assert.equal(NS.fillEntryMcap(41, 0, 995.5e6), null);
+  assert.equal(NS.fillEntryMcap(41, 213160, null), null);
+  // a trade whose cost and tokens come from the fill reports that entry
+  near(NS.avgEntryMcap({ om: 250000, cost: 41, tok: 41 / fe }), fe);
+});

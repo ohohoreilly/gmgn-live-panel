@@ -94,6 +94,10 @@
     if (!(cost > 0 && tok > 0)) { const b = tr.lastB || 0; cost = b; tok = tr.om > 0 ? b / tr.om : 0; }
     return { cost: cost + d, tok: tok + d / mc };
   }
+  // average entry mcap from the fill itself: dollars spent / tokens held x total supply (null unless all three are known)
+  function fillEntryMcap(costUsd, tokens, supply) {
+    return costUsd > 0 && tokens > 0 && supply > 0 ? costUsd / tokens * supply : null;
+  }
   // buying while mcap is under the average entry, or under the plan stop (parsed number or null)
   function addBelow(avg, stop, mc) {
     if (!(mc > 0)) return null;
@@ -312,7 +316,7 @@
     lightState: () => lightState(cur.checklist(), cur.chartLevels())
   };
 
-  Object.assign(NS, { cur, EXCH, dayPnl, lossState, avgEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, effPlan, parseOrderRows, planCalc, chartLevels, lightState, checklist, checklistRaw });
+  Object.assign(NS, { cur, EXCH, dayPnl, lossState, avgEntryMcap, fillEntryMcap, entryAdd, addBelow, coolLeft, bundlerPush, bundlerExit, withBundlerExit, AIR_SHARE, PHISH_BAD, airdropCheck, phishRatio, volThinVsMcap, pc, sizeGroups, farmGroup, holderCheck, pivots, legEnd, findBreak, bars2, windowStats, structure, TAX, rrOf, effPlan, parseOrderRows, planCalc, chartLevels, lightState, checklist, checklistRaw });
   if (typeof module !== 'undefined' && module.exports) module.exports = NS;
 
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -114,8 +114,10 @@
       if (raw == null) raw = txt.slice(i, i + 90);
     }
     if (!found) { S.pos = raw ? { raw } : null; if (!raw) trackJournal(); return; }
-    const m = found.m, bal = txt.slice(Math.max(0, found.i - 70), found.i).match(/Bal\s*\$?([\d.,]+[KMkm]?)\s*\(/);
-    S.pos = { bought: m[1], boughtSol: m[2], sold: m[3], soldSol: m[4], pnl: m[5], pnlPct: m[6], bal: bal ? bal[1] : null };
+    const m = found.m, bal = txt.slice(Math.max(0, found.i - 70), found.i).match(/Bal\s*\$?([\d.,]+[KMkm]?)\s*\(\s*([\d.,]+[KMBkmb]?)\s*\)/);
+    const sup = txt.match(/Total supply\s*([\d.,]+[KMBkmb]?)/);
+    if (sup) S.supply = parseMc(sup[1]);
+    S.pos = { bought: m[1], boughtSol: m[2], sold: m[3], soldSol: m[4], pnl: m[5], pnlPct: m[6], bal: bal ? bal[1] : null, balTok: bal ? bal[2] : null };
     trackSell(); trackJournal();
   }
   // remember when the position's "Sold $" last increased (per mint, chrome.storage.local); an increase also starts the 20 min cooling-off ring
@@ -146,11 +148,14 @@
     const ep = cur.plan(), stop = parseMc(ep.stop), tgt = parseMc(ep.target), p = cur.planCalc();
     return { has: !!(stop && tgt), rr: p && !isNaN(p.rr) ? +p.rr.toFixed(2) : null };
   }
+  const OPEN_SETTLE = 30; // seconds after a position opens during which a higher Bought total is the same fill
+  const supply = () => S.supply || +S.stats?.total_supply || (S.stats?.market_cap > 0 && S.stats?.price > 0 ? S.stats.market_cap / S.stats.price : null);
   function trackJournal() {
     const p = S.pos, mint = S.mint, mc = S.mcap, sym = S.stats?.symbol || short(mint);
     const b = p && p.bought ? parseMc(p.bought) : null, bs = p && p.boughtSol ? parseFloat(p.boughtSol.replace(/,/g, '')) : null;
     const sd = p && p.sold ? parseMc(p.sold) : null, ss = p && p.soldSol ? parseFloat(p.soldSol.replace(/,/g, '')) : null;
     const pnl = p && p.pnl ? parseSigned(p.pnl) : null, bal = p && p.bal ? parseMc(p.bal) : null, pl = planInfo();
+    const balTok = p && p.balTok ? parseMc(p.balTok) : null;
     S.jq = S.jq.then(() => store.get('journal')).then(list => {
       if (S.mint !== mint) return;
       list = Array.isArray(list) ? list : [];
@@ -160,12 +165,16 @@
         // no position line at all
       } else if (!open) {
         if ((last == null && sd < 0.5) || (last && b > (last.bEnd || 0) + 0.5 && sd != null)) {
-          const tr = { id: mint + '_' + Math.round(now()), mint, sym, o: Math.round(now()), om: mc, adds: 0, b0: last ? last.bEnd || 0 : 0, pnl0: last ? pnl || 0 : 0, lastB: b, plan: pl.has, rr: pl.rr };
+          const tr = { id: mint + '_' + Math.round(now()), mint, sym, o: Math.round(now()), om: mc, adds: 0, b0: last ? last.bEnd || 0 : 0, sd0: sd || 0, pnl0: last ? pnl || 0 : 0, lastB: b, plan: pl.has, rr: pl.rr };
           if (mc > 0 && b - tr.b0 > 0) { tr.cost = b - tr.b0; tr.tok = tr.cost / mc; }
           list.push(tr); changed = true; evt = ['ok', `Position opened at mcap $${fmt(mc)} · ${pl.has ? 'plan set' + (pl.rr != null ? ', R:R ' + pl.rr.toFixed(1) : '') : 'no plan'}`];
         }
       } else {
-        if (b > open.lastB + 0.5) {
+        if (b > open.lastB + 0.5 && now() - open.o < OPEN_SETTLE) {
+          // GMGN's Bought total often updates a few seconds after the fill: part of the opening buy, not an add
+          const fe = NS.fillEntryMcap(b - (open.b0 || 0), balTok, supply());
+          open.cost = b - (open.b0 || 0); open.tok = open.cost / (fe || open.om || mc); open.lastB = b; changed = true;
+        } else if (b > open.lastB + 0.5) {
           const d = b - open.lastB, ab = NS.addBelow(NS.avgEntryMcap(open), parseMc(cur.plan().stop), mc);
           Object.assign(open, NS.entryAdd(open, d, mc));
           open.adds++; open.lastB = b; changed = true; evt = ['info', `Added to position (add #${open.adds}): bought now $${fmt(b)} in total`];
@@ -182,6 +191,17 @@
         }
       }
       if (open && open.x == null) {
+        // nothing sold since the open: the tokens held all came from this trade, so the fill sets the entry (the polled mcap can be stale)
+        const noSells = open.sd0 != null ? (sd || 0) <= open.sd0 + 0.5 : (sd || 0) < 0.5 && !(open.b0 > 0);
+        const fe = noSells ? NS.fillEntryMcap(b - (open.b0 || 0), balTok, supply()) : null;
+        if (fe) {
+          const before = NS.avgEntryMcap(open);
+          if (!open.fill || Math.abs(fe / before - 1) > 0.01) {
+            open.cost = b - (open.b0 || 0); open.tok = open.cost / fe; changed = true;
+            if (!open.fill && before > 0 && Math.abs(fe / before - 1) > 0.05) evt = evt || ['info', `Entry corrected from your fill: $${fmt(fe)} (was $${fmt(before)} from the polled mcap)`];
+            open.fill = true;
+          }
+        }
         S.openEntry = NS.avgEntryMcap(open);
         const pi = planInfo(); // a stop and target set after the fill count; that is the rule
         if (!open.plan && pi.has) { open.plan = true; open.rr = pi.rr; open.planLate = true; changed = true; evt = evt || ['ok', `Plan set for the open position${pi.rr != null ? ', R:R ' + pi.rr.toFixed(1) : ''}`]; }
